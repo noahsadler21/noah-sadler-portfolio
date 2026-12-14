@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>/* deck-keys */(function(){if(window.parent===window)return;addEventListener("keydown",function(e){var n=(e.key===" "&&e.shiftKey)||e.key==="ArrowDown"||e.key==="PageDown",p=e.key==="ArrowUp"||e.key==="PageUp";if(n||p){e.preventDefault();e.stopImmediatePropagation();parent.postMessage({deckNav:p?-1:1},"*");}},true);})();</script>
+<meta charset="utf-8">
+<script>window.SPEED = Math.max(.25, Math.min(8, parseFloat((/[?&]speed=([\d.]+)/.exec(location.search) || [, "1"])[1]) || 1));</script>
+<script>if (/[?&]present\b/.test(location.search)) document.documentElement.classList.add("present");
+if (/[?&]bare\b/.test(location.search)) document.documentElement.classList.add("bare");</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Capital Chain</title>
+<style>
+:root{ --sans:"Helvetica Neue",Helvetica,Arial,sans-serif; }
+*{box-sizing:border-box}
+html{filter:invert(1)}
+html,body{height:100%;margin:0;background:#000;color:#fff;font-family:var(--sans);overflow:hidden}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
+
+#bar{position:absolute;left:0;right:0;bottom:0;height:6.4vh;min-height:44px;z-index:5;
+  display:flex;align-items:center;padding:0 2.0vw;border-top:1px solid rgba(255,255,255,.22);background:#000}
+#bar .grp{display:flex;align-items:center;gap:.85vw;padding:0 1.3vw;height:100%;
+  border-right:1px solid rgba(255,255,255,.12)}
+#bar .grp:last-of-type{border-right:0}
+#bar .grp:first-of-type{padding-left:0}
+#bar .h{opacity:.32;letter-spacing:.13em;text-transform:uppercase;font-size:max(6.5px,.46vw);white-space:nowrap}
+#bar button{font:inherit;font-size:max(8px,.62vw);color:#fff;background:none;border:0;padding:0;margin:0;
+  cursor:pointer;opacity:.40;white-space:nowrap;text-decoration:underline;
+  text-decoration-color:rgba(255,255,255,0);text-decoration-thickness:1px;text-underline-offset:.22em;
+  transition:opacity .2s,text-decoration-color .2s}
+#bar button:hover{opacity:.78}
+#bar button[aria-pressed="true"]{opacity:1;font-weight:900;text-decoration-color:rgba(255,255,255,.85)}
+
+#read{position:absolute;left:2.0vw;right:2.0vw;bottom:6.4vh;min-height:14.0vh;z-index:4;
+  display:flex;align-items:flex-start;gap:1.6vw;padding:1.5vh 0 1.1vh;
+  border-top:1px solid rgba(255,255,255,.14);opacity:0;transition:opacity .18s ease;pointer-events:none}
+#read.on{opacity:1}
+#read .money{flex:0 0 auto;min-width:9.5vw}
+#read .w{font-size:max(15px,1.45vw);line-height:1;font-weight:900;letter-spacing:-.022em;margin:0 0 .35em}
+#read .pct{font-size:max(6.5px,.46vw);letter-spacing:.13em;text-transform:uppercase;opacity:.42;line-height:1.3}
+#read .body{flex:1 1 auto;min-width:0;border-left:1px solid rgba(255,255,255,.22);padding-left:1.3vw}
+#read .t{font-size:max(9.5px,.78vw);line-height:1.2;font-weight:900;margin:0 0 .4em;
+  letter-spacing:.02em;text-transform:uppercase}
+#read .s{font-size:max(8.5px,.63vw);line-height:1.55;opacity:.70;max-width:62em;
+  display:-webkit-box;-webkit-line-clamp:7;-webkit-box-orient:vertical;overflow:hidden}
+#read .k{margin-top:.7em;font-size:max(7.5px,.55vw);line-height:1.5;opacity:.44;
+  letter-spacing:.015em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+  overflow:hidden;border-top:1px solid rgba(255,255,255,.14);padding-top:.6em}
+#read .k:empty{display:none}
+#read .r{flex:0 0 auto;width:13vw;font-size:max(6.5px,.46vw);line-height:1.5;opacity:.40;
+  text-transform:uppercase;letter-spacing:.11em;text-align:right}
+
+#cap{position:absolute;left:2.0vw;right:30vw;bottom:9vh;font-size:max(13px,1.5vw);line-height:1.3;
+  font-weight:900;opacity:0;transition:opacity .7s ease;z-index:4;display:none}
+html.present #cap{display:block}
+html.present #bar{display:none}
+html.present #read{display:none}
+html.bare #bar{display:none}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="read">
+  <div class="money"><div class="w"></div><div class="pct"></div></div>
+  <div class="body"><div class="t"></div><div class="s"></div><div class="k"></div></div>
+  <div class="r"></div>
+</div>
+<div id="bar">
+  <div class="grp"><span class="h">measure</span>
+    <button id="h-m" aria-pressed="true">money</button>
+    <button id="h-n" aria-pressed="false">what it holds</button></div>
+</div>
+<div id="cap"></div>
+<script>
+"use strict";
+const PRESENT = document.documentElement.classList.contains("present");
+const $ = i => document.getElementById(i);
+
+const PART = {land:"I  LAND", bldg:"II  BUILDING", mach:"III  MACHINERY", back:"IV  RETURN"};
+const CHAIN = [
+ {k:"parcel",p:"land",g:"land",t:"Parcel Y-1",w:0,
+  s:"The site. CRA/LA — what is left of the city's redevelopment agency after the state wound those agencies up in 2012 — still holds the land and is required to dispose of it. Today it is a fenced lot that costs more to guard than it earns.",r:"nets minus $106,000 a year"},
+ {k:"floor",p:"land",g:"land",t:"The floor area",w:0,
+  s:"How much building the parcel is allowed to carry — and nobody can say. The 2025 ordinance that repealed the old Bunker Hill plan left out the clause that would have preserved rights already granted, so the answer is either 1,269,150 square feet or 864,504. Until a lawyer rules, no appraiser can be instructed, and every step below waits.",r:"blocked — every step below waits on this"},
+ {k:"g",p:"land",g:"land",t:"(G) exempt surplus",w:0,
+  s:"The legal door. California normally makes an agency offer surplus land around to schools and housing sponsors first; one clause of that law exempts land going to housing at a set affordability. Four hundred homes with a hundred held at lower rents for fifty-five years, on 2.205 acres, fits the test — so the land can go straight to a competition.",r:"skips the 60-day notice · about 150 days"},
+ {k:"comp",p:"land",g:"land",t:"Competition",w:0,
+  s:"Everyone who would have been offered the land under the ordinary route bids for it instead. That matters for approval as much as for price: a competitive bid is itself the evidence that the number is a market number, which is what the reviewing board needs to see.",r:"award about Aug 2028"},
+ {k:"appr",p:"land",g:"land",t:"The four approvals",w:0,
+  s:"Four separate bodies must say yes, in order, and any of them can send it back. The one that matters is the Oversight Board: seven people representing the schools and the county, who would have received the cash from an ordinary sale and who must accept that recorded obligations are worth more to them than money.",r:"R6 — the Governing Board did not meet Jan to Oct 2026"},
+ {k:"reuse",p:"land",g:"land",t:"Fair reuse value",w:45.7,
+  s:"The mechanism. The station rebuild, the park and the fifty-five-year rent covenants are recorded against the land, and the appraiser is then told to value the parcel carrying them. The buyer is not getting a discount — the land genuinely is worth less — and the price falls to nothing, which is how a parcel nobody could afford becomes a parcel someone can take on.",r:"$45.7M offset · $0.0M cash at closing"},
+
+ {k:"bldg",p:"bldg",g:"all",t:"The building",w:615.8,
+  s:"What it costs to build: $510.8M of housing and $115.0M of station, less a lift shaft counted once on each side. That is $1.28M a home. Treat it as a floor rather than a price — the extra cost of building tall, a $25M shoring line and ground contamination are all still unpriced.",r:"base cost"},
+ {k:"stn",p:"bldg",g:"stn",t:"The station parcel",w:115.0,
+  s:"Rebuilding the Metro portal underneath. A joint powers authority — a separate legal body two public agencies can form together — holds it and leases it back, which keeps the cost outside the constitutional limit on city debt. Only $25.0M of the money is firm; the rest is repaid over thirty years, and nobody has yet agreed to be the payer.",r:"no payer has agreed"},
+ {k:"aff",p:"bldg",g:"cred",t:"The affordable parcel",w:127.7,
+  s:"A hundred homes held at lower rents for fifty-five years, financed through a tax-credit partnership: a nonprofit owns a hundredth of a percent and runs it, an investor owns the rest and leaves after fifteen years, having bought federal tax credits for cash. Those sources come to $178.2M against $127.7M of cost, so $50.5M crosses over and pays for market homes.",r:"repaid in credits, not cash"},
+ {k:"mkt",p:"bldg",g:"rent",t:"The market parcel",w:383.1,
+  s:"Three hundred homes let at market rent, owned by a pension fund from the first day, with a developer hired on a fee of about 4% rather than given a share. Every number that follows — the rent, the loan it supports, the equity behind it — is worked out here in order, and each one depends on the one above it.",r:"worth about $153M at stabilisation"},
+ {k:"raised",p:"bldg",g:"all",t:"Raised",w:310.5,
+  s:"Everything the stack can actually name: the loan, the equity, the credits, the grants and the deferred fee, set against $510.8M of housing cost. Whatever that total fails to reach is the gap, and the gap is the whole of the problem.",r:"$310.5M of $510.8M"},
+ {k:"gap",p:"bldg",g:"gap",t:"The gap",w:200.3,
+  s:"$200.3M that neither rent nor tax credits can ever repay. It is not one block: $55M of it is first-loss money that agrees to be wiped out before anyone else loses a dollar, and the remaining $145.3M is split across five pension plans at about $29M each. The first loss sits inside the gap, not on top of it.",r:"not yet raised"},
+
+ {k:"mgr",p:"mach",g:"mach",t:"The manager",w:0,
+  s:"The firm the pensions actually hire. It is not the developer and not the City: it is an existing investment manager with a record, legally bound to act for the plans, which appoints the lawyers, signs the developer and keeps the power to fire them. That power is the reason the manager and the developer cannot be the same company.",r:"not appointed"},
+ {k:"plans",p:"mach",g:"mach",t:"Five pension plans",w:145.3,
+  s:"Five retirement systems, each a separate legal entity with its own trustees, its own staff and its own outside adviser. A 1992 ballot measure gives every board sole and exclusive duty to its own members, so none of them may take another's word for it — which means five full campaigns, not one.",r:"five separate campaigns"},
+ {k:"raise",p:"mach",g:"mach",t:"The raise",w:0,
+  s:"What it takes to get one plan to say yes: find it, qualify it, three to nine months of checking, a staff recommendation, a separate memo from the board's own adviser, a vote in public, then a side letter. Twelve to twenty-four months each — and the land has to close fourteen months after it is won.",r:"the calendar does not fit"},
+
+ {k:"back",p:"back",g:"gap",t:"What comes back",w:112.0,
+  s:"The market parcel costs about $383M to build and is worth about $153M once it is let. The mortgage takes $107.5M of that value and the rent-backed position takes $19.3M, leaving around $26M against the $145.3M owed. There is no exit in this building: the money returns in pieces, over a decade, from elsewhere.",r:"$93M to $112M of $200.3M"},
+ {k:"two",p:"back",g:"gap",t:"Project two",w:170.0,
+  s:"The second building is cheaper to finance because the first one happened. No first-loss layer is needed once the structure is proven, the documents already exist, the counterparties are known and the approvals have a worked example to follow. It carries margin the first could not — and that margin is what repays the first.",r:"the gap falls to about $170M"},
+ {k:"prec",p:"back",g:"all",t:"The precedent",w:0,
+  s:"Two things proved at once: that works recorded against land can stand in place of a cash price, and that pension money can be organised behind them voluntarily. Proved on the hardest site in the city, so nobody can say afterwards that it only worked because the site was easy.",r:"the deliverable"}
+];
+
+/* what each step holds. [origin, label, step, weight, the line it carries] */
+const FIG = [
+ ["c","$197,000 purchase order","parcel",1,"A purchase order is the agency's own instruction to pay a contractor. This one, 26-0002, pays a firm to guard an empty lot until 30 June 2027."],
+ ["c","minus $106,000 a year","parcel",1,"Guarding costs about $109,000 a year; film shoots on the site bring in about $3,000. Thirty-six dollars go out for every dollar that comes in."],
+ ["c","fenced since 2013","parcel",1,"The park was closed in 2013 and the stair gates have been locked ever since. Nobody has walked through the site in twelve years."],
+ ["c","1,269,150 sf","floor",2,"The floor area the parcel would carry if the development rights granted under the old Bunker Hill plan survived its repeal. Nobody has ruled on whether they did."],
+ ["c","864,504 sf","floor",2,"The floor area it carries with no inherited rights at all — nine square feet of building for every one of land, which the zoning allows outright."],
+ ["s","Ordinance 188419","floor",2,"The city ordinance that repealed the Bunker Hill Specific Plan on 27 January 2025. It carries no savings clause — the sentence that preserves rights already granted — so what became of those rights is unsettled."],
+ ["s","Gov. Code 54221(f)(1)(G)","g",2,"The clause of California's Surplus Land Act that lets an agency call land exempt surplus when it is going to housing at a set affordability. Exempt means it does not have to be offered around first."],
+ ["s","Gov. Code 54222","g",1,"The ordinary route: notice the land to schools, parks and housing sponsors and wait sixty days for an offer. The exempt declaration skips this step entirely."],
+ ["c","2.205 acres","g",1,"The size of the parcel. The exemption covers sites between one and ten acres, so it qualifies on area."],
+ ["c","400 homes, 100 affordable","g",2,"The affordability test the exemption sets: at least a quarter of the homes held for lower incomes for at least fifty-five years. A hundred of four hundred meets it exactly."],
+ ["c","Resolution 25-02","g",1,"CRA/LA's standing resolution, which currently treats the parcel as ordinary surplus land. A new declaration at a public meeting would supersede it."],
+ ["s","PRC 21080.66","comp",1,"A section of the Public Resources Code exempting qualifying infill housing from a full environmental review. It takes the longest unknown out of the bidding timetable."],
+ ["c","RFQ then RFP","comp",1,"Two rounds: a request for qualifications to shortlist teams, then a request for proposals to price the work. CRA/LA ran the same pair in 2017 on forty- and sixty-five-day clocks."],
+ ["c","Governing Board","appr",2,"CRA/LA's own board: three members appointed by the Governor. It votes first, and it has not met since January 2026."],
+ ["c","Oversight Board","appr",2,"Seven people representing the schools, the county and the other bodies that would have received the cash from an ordinary sale. They review the price, and they are the hardest yes to get."],
+ ["c","Department of Finance","appr",2,"The state finance department reviews what the Oversight Board approved. Roughly a hundred days, then a further sixty-day window in which it can ask for a second look."],
+ ["c","HCD","appr",2,"The state Department of Housing and Community Development must be given at least thirty days' notice before the land changes hands, to confirm the Surplus Land Act was followed."],
+ ["s","HSC 34191.5(c)(2)(B)","appr",1,"The clause directing where the proceeds of a cash sale would go: out to the schools and the county, not into this building. It is why selling for money cannot fund the works."],
+ ["s","HSC 33433","reuse",2,"The section governing how a redevelopment successor sells land: at fair reuse value, meaning the value of the parcel with every obligation recorded on it taken into account."],
+ ["c","$45.7M appraisal","reuse",2,"The land value established in the 2017 round. It is the ceiling on what recorded obligations can be credited against."],
+ ["m","$115.0M station works","reuse",3,"The Metro portal rebuild, written onto the title so the appraiser must value the land carrying the duty to deliver it."],
+ ["c","the park","reuse",1,"About three-quarters of the lot handed back as public open space, in perpetuity, and recorded against the land in the same way."],
+ ["c","55-year covenants","reuse",2,"A deed restriction holding a hundred homes at lower rents for fifty-five years. It binds any future owner, which is exactly why it lowers the land's worth."],
+ ["o","land value is a residual","reuse",2,"Land is never priced on its own. It is what the finished building is worth minus what the building costs — so a scheme that does not pencil leaves land worth nothing to trade."],
+ ["o","$0.0M cash at closing","reuse",2,"No money changes hands for the land. The recorded obligations are the consideration, which is what makes the transfer possible and what leaves every one of those works still to be paid for."],
+ ["w","$580 a gross sf","bldg",2,"The assumed hard construction cost for every gross square foot. It carries no premium for building tall, which is the likeliest place for the whole estimate to move."],
+ ["w","526,160 gsf","bldg",2,"Gross square feet of residential floor area — everything inside the residential envelope, corridors, cores and walls included."],
+ ["w","400 homes","bldg",2,"Three hundred let at market rent and a hundred held affordable, at about $1.28M of cost each."],
+ ["o","$510.8M housing","bldg",3,"The housing share of the cost once the station works are set aside."],
+ ["o","$615.8M building one","bldg",3,"Housing plus station, less the lift-shaft shell that would otherwise be counted on both sides. It is a floor, not a ceiling."],
+ ["s","Gov. Code 6500","stn",1,"The statute that lets two public bodies form a joint powers authority: a separate legal entity, with its own board, able to hold the station and sign for it."],
+ ["s","Article XVI section 18","stn",2,"The constitutional cap on how much debt a city may take on without a public vote. A lease that pays only for what is actually occupied, year by year, falls outside it — the Offner-Dean rule."],
+ ["p","$15.0M AHSC transport","stn",2,"The transport share of Affordable Housing and Sustainable Communities, a state programme funded by carbon permit sales. This piece is firm."],
+ ["p","$40.0M FTA","stn",2,"A Federal Transit Administration contribution. It sits outside the base case because no application has been made."],
+ ["p","$30.0M district bonds","stn",2,"Bonds repaid out of the growth in property tax inside a financing district drawn around the site. No such district has been formed."],
+ ["p","$4.2M New Markets","stn",1,"New Markets Tax Credits, a federal programme allocated by competition to investment in low-income areas."],
+ ["o","$10.0M capped share","stn",2,"The most of the station cost the building itself agrees to carry out of its own money."],
+ ["o","$15.8M to $90.0M balance","stn",3,"What is left of the station cost after the awards, repaid across thirty years at 6.8%. The range is every grant landing against only the firm money landing."],
+ ["m","three working portals","stn",1,"Pershing Square station already has three entrances in use, which is precisely why Metro has little reason to pay for a fourth."],
+ ["p","$119.3M LIHTC and bonds","aff",3,"Low-Income Housing Tax Credits with tax-exempt bonds: an investor buys the credits for cash and that cash becomes equity. At $1.19M a home it sits well above the per-unit limits the state normally allows."],
+ ["p","$20.0M AHSC housing","aff",2,"The housing share of the same cap-and-trade programme that funds the transport piece."],
+ ["p","$15.0M LACAHSA","aff",2,"The Los Angeles County Affordable Housing Solutions Agency, funded by Measure A. It is new, and its awards are not yet routine."],
+ ["p","$10.0M HCD TOD","aff",1,"A state grant for housing built next to transit. Its rounds open intermittently rather than annually."],
+ ["p","$6.4M Infill Grant","aff",1,"A state grant for the infrastructure that infill housing sites need before building can start."],
+ ["p","$6.0M CalHFA","aff",1,"A California Housing Finance Agency loan ranking behind the first mortgage. It is debt to be repaid, not a grant."],
+ ["p","$1.5M FHLB","aff",1,"A Federal Home Loan Bank affordable housing award, at about the most that programme gives any one project."],
+ ["o","$50.5M crosses out","aff",2,"The affordable parcel raises more than its own share of the cost. The surplus is spent on the market homes — the cross-subsidy, drawn rather than argued."],
+ ["w","944 net sf at $4.40","mkt",1,"The average home, and the monthly rent charged per square foot of it: about $4,150 a month."],
+ ["o","$14.95M gross rent","mkt",2,"Three hundred homes across twelve months, before a single deduction is taken."],
+ ["w","less 5% vacancy","mkt",1,"An allowance for homes standing empty between tenancies and for rent that is never collected."],
+ ["w","less $11,000 and $500 a home","mkt",1,"What it costs to run each home for a year, plus a reserve put aside for replacing what wears out."],
+ ["w","less 1.21% property tax","mkt",1,"Property tax is charged as a share of value, so this line quietly states what the building is reckoned to be worth: about $153M."],
+ ["o","$8.90M net operating income","mkt",3,"Rent after vacancy, running costs, reserves and tax. This is the only number a lender will actually lend against."],
+ ["o","$7.74M debt service","mkt",2,"The yearly payment a lender will permit, sized so that income covers it 1.15 times over with room to spare."],
+ ["o","$107.5M permanent loan","mkt",3,"The mortgage that payment supports: 6.65% over forty years. The income sets the loan, not the other way round."],
+ ["o","$19.3M equity","mkt",2,"What is left of the market parcel's own sources once the mortgage is taken, priced at a 6% yield."],
+ ["o","$126.8M Slice A","mkt",3,"The mortgage and the equity held together as one position backed by rent, at a blended 7.0%. One pension fund can hold all of it from day one."],
+ ["o","$310.5M raised","raised",3,"Every source that can be named by name, set against $510.8M of housing cost."],
+ ["o","$5.5M deferred fee","raised",1,"Developer fee not drawn at closing but left in the deal, which counts as a source because it is money nobody has to find."],
+ ["o","$55M first loss","gap",3,"Money that agrees to be wiped out before anyone else loses a dollar. Its job is to make the rest of the gap investable; it does not expect a return."],
+ ["o","$145.3M Slice C","gap",4,"The rest of the gap, split across five pension plans at about $29M each. It ranks behind the mortgage and behind Slice A, so it is paid last."],
+ ["o","a 10% overrun is $62M","gap",2,"A cost overrun of one tenth on a $615.8M building. First loss absorbs $55M of it; everything beyond that lands straight on Slice C."],
+ ["s","Article XVI section 17","gap",2,"The constitutional provision added by Proposition 162: every retirement board's duty runs solely and exclusively to its own members, so no board may defer to another."],
+ ["o","1–2% of its own capital","mgr",2,"The manager puts its own money in alongside the plans. It is the first thing any board checks, because it is the cheapest test of belief."],
+ ["o","1–2% fee, 20% carry","mgr",2,"An annual fee on the money managed, plus a fifth of the profit once investors have received a preferred return of about 8%."],
+ ["o","fund counsel","mgr",2,"The law firm that forms the partnership and writes the agreement between the manager and the plans. It works for the fund, not for the project."],
+ ["o","the operating partner","mgr",2,"The developer, hired by the fund on a fee of about 4% to build and run the asset rather than given a share of it."],
+ ["o","the right to remove","mgr",2,"The manager's power to fire the developer mid-course. It is the single reason the manager and the developer cannot be the same firm."],
+ ["o","CalPERS","plans",2,"California Public Employees' Retirement System: the largest public pension plan in the country, which makes it the one that validates and the one that moves slowest."],
+ ["o","LACERS","plans",2,"Los Angeles City Employees' Retirement System: the civilian staff of the city, most of whom cannot afford to live in the city they work for."],
+ ["o","LAFPP","plans",2,"Los Angeles Fire and Police Pensions: sworn officers and firefighters. The same housing argument as LACERS, put more sharply."],
+ ["o","UCRP","plans",2,"University of California Retirement Plan, which has a staff and faculty housing problem of its own to point at."],
+ ["o","SBCERA","plans",2,"San Bernardino County Employees' Retirement Association: a smaller county system, quicker to decide and readier to look at an unusual structure."],
+ ["s","Prop 162","plans",2,"The 1992 ballot measure that made each retirement board's duty to its members sole and exclusive, above any instruction from a city or the state."],
+ ["o","board of trustees","plans",2,"Elected and appointed members, mostly not investment professionals, who vote the commitment in open session with the public in the room."],
+ ["o","the consultant","plans",2,"An adviser hired by the board rather than by staff, who writes a separate memo on the same deal. Without their endorsement the vote does not happen."],
+ ["o","3 to 9 months of diligence","raise",2,"Investment, operational, legal and reference checks run by plan staff before anything reaches the trustees."],
+ ["o","12 to 24 months a plan","raise",3,"From first contact to a signed commitment, for one plan. Five are needed, and they cannot simply be run in parallel."],
+ ["o","award Aug 2028, close Oct 2029","raise",3,"Fourteen months between winning the site and having to close on it, into which five commitments of twelve to twenty-four months each must somehow fit."],
+ ["o","soft-circle, bridge, or a longer ENA","raise",2,"Three ways to make the calendar work: get indications before the award, borrow across the close, or negotiate a longer exclusive period up front."],
+ ["o","signed, not wired","raise",2,"A commitment is a promise to fund when called, not cash on day one. The money arrives in instalments across construction."],
+ ["o","$7.1M a year at 3%","back",2,"A coupon: a fixed yearly payment to the plans on their $236M so the position reads as income rather than a bet. It is paid at the fund, not out of this building's rent."],
+ ["o","$61.4M public awards","back",2,"Three awards named but not yet committed: a state infill loan, a financing district and a better price for the tax credits."],
+ ["o","$17.1M refinancing","back",2,"Extra borrowing the building can carry once it is let and the loan is re-sized, around 2035 to 2037."],
+ ["o","$14.9M to $34.0M residual","back",2,"Whatever value is left at the end of the term. The range depends on how widely the fifty-five-year covenant is written."],
+ ["o","$383M cost, $153M worth","back",4,"The market parcel costs about $383M to build and is worth about $153M let. That difference is the reason there is no exit for Slice C here."],
+ ["o","46 to 56 cents","back",3,"What actually returns on each dollar of the $200.3M, spread over roughly a decade."],
+ ["o","no first-loss layer","two",2,"By the second building the structure is proven, so the risk premium the first loss was paying for is retired and the layer is simply not needed."],
+ ["o","documents drafted","two",2,"The partnership agreement, the disposition agreement and the intercreditor exist already. They are negotiated once and reused."],
+ ["o","$210 a gross sf","two",3,"What later buildings have to cost for the model to throw off surplus. That is mid-rise construction, not a tower."],
+ ["o","2.3% against 6.5%","two",3,"The market parcel's yield on cost against the cost of the money funding it. The distance between those two numbers is the whole problem in one line."],
+ ["o","a development obligation","prec",3,"Works recorded against land can stand in place of a cash price. That is the first half of what this project is for."],
+ ["o","pension capital behind it","prec",3,"And pension money can be organised to fund those works voluntarily — persuaded, not taxed and not appropriated."]
+];
+/* a third level: what a component is actually made of. Keyed on the component's label. */
+const SUB = {
+ "$7.1M a year at 3%":[
+  ["paid at the fund","The coupon comes from the fund that holds the commitments, not from this building's rent. The building cannot pay it, and is not asked to."],
+  ["rent is already committed","Every dollar of rent is spoken for — first the mortgage, then Slice A. There is nothing left behind them for a coupon."],
+  ["its purpose is approvability","It exists so trustees can classify the position as income rather than speculation. It is a presentation device with real money behind it."],
+  ["it moves the money between buckets","Pension portfolios have allocation buckets. A coupon moves this out of the opportunistic bucket, which is small and crowded, into the income bucket, which is large."],
+  ["funded from the commitment","If the coupon were paid out of the plans' own money, they would be paying themselves and the building would get less."],
+  ["carried by first loss instead","So the first-loss layer funds the coupon in the early years, which is how the whole $200.3M still reaches the building."],
+  ["the rate is not set","Three per cent is illustrative. Every point of coupon is a point of upside given away later, so the number is a negotiation, not a fact."]],
+ "$55M first loss":[
+  ["a 10% overrun is $62M","One tenth over on $615.8M. The layer absorbs $55M of that and the remaining $7M lands on Slice C — which is how thin the protection actually is."],
+  ["it keeps the building going","Its real job is not to repay anyone but to fund completion, so a cost shock produces a finished building rather than a stalled site."],
+  ["PRIs are small","A programme-related investment is a below-market loan a foundation makes out of its grant budget. MacArthur, among the most active, has made $377M across 214 recipients since 1986 — an average under $2M."],
+  ["a CRA bank, $20–35M","Banks are assessed under the Community Reinvestment Act on lending in the communities they take deposits from. That obligation buys the largest single piece of this layer."],
+  ["three to five foundation PRIs","$3–10M each. No single foundation in the country would write $55M for one building, so the layer has to be assembled."],
+  ["assembled by an intermediary","A community development financial institution or a community foundation does the assembling. Nobody else will take on coordinating five funders."],
+  ["precedent: a $5M PRI","A $5M MacArthur investment anchored the $415M New York City Housing Acquisition Fund. Small first-loss money moves very large stacks."],
+  ["in the base case it is not repaid","It is last in the queue and the pensions are not made whole ahead of it. On the base numbers the foundations get nothing back."],
+  ["unless you pledge it the awards","Deliberately promise it the $61.4M of public awards ahead of the plans and it returns by about year five — and can then be lent again to the next building."]],
+ "$145.3M Slice C":[
+  ["about $29M a plan","Five plans, one ticket each. That is a normal size for a public pension's first position in an unfamiliar structure."],
+  ["behind the loan and behind Slice A","It is the most subordinate money in the building: everyone else is paid first, and it absorbs whatever is left over."],
+  ["no claim on this building's rent","The rent is already committed to the mortgage and to Slice A. Slice C holds no claim on it at all."],
+  ["a fifteen to twenty year term","Long enough for the structure to be used again on later buildings, which is where the repayment actually has to come from."],
+  ["repaid by the programme","The money comes back from what the programme produces over time, not from this asset. That is the honest description of the position."]],
+ "LACERS":[
+  ["Los Angeles City Employees' Retirement System","The pension plan for the city's civilian staff: clerks, engineers, librarians, inspectors."],
+  ["the City nexus","Most of its members cannot afford to live in the city they serve. That makes the housing argument personal rather than abstract."],
+  ["a plausible anchor","Of the five, its story is the tightest, which makes it the most likely to commit early and give the others cover."]],
+ "LAFPP":[
+  ["Los Angeles Fire and Police Pensions","The pension plan for sworn officers and firefighters."],
+  ["the City nexus","The same argument as LACERS, put more sharply: the people the city asks to respond in minutes largely live hours away."],
+  ["a plausible anchor","Politically the easiest commitment of the five to explain in public."]],
+ "CalPERS":[
+  ["California Public Employees' Retirement System","The largest public pension plan in the country, covering state and most local government employees."],
+  ["too scrutinised to move first","Everything it does is reported. Its own history of losses in real estate makes it slow and careful with anything unfamiliar."],
+  ["bring it third","Once two smaller plans are in, its participation validates the structure for everyone who follows rather than being the thing at risk."]],
+ "SBCERA":[
+  ["San Bernardino County Employees' Retirement Association","A county retirement system set up under the 1937 county act, covering county staff."],
+  ["smaller and nimbler","A smaller board and a shorter approval chain mean it can look at something unusual without a year of committee work."],
+  ["the plausible early mover","It carries less validating weight than CalPERS, but it is far more likely to be the first to say yes — and someone has to be."]],
+ "UCRP":[["University of California Retirement Plan","The pension plan for University of California employees across the state."],
+  ["its own housing problem","The university cannot house its own staff or faculty near its campuses, so the argument is already internal to it."]],
+ "the consultant":[
+  ["hired by the board, not staff","The trustees appoint their own adviser precisely so that someone independent reads the same deal the staff are recommending."],
+  ["paid by the plan","Never by a manager. A consultant taking money from both sides is the conflict that ends careers in this business."],
+  ["writes a separate memo","Their memo goes to the same board meeting as the staff memo, and the two are read side by side."],
+  ["no endorsement, no vote","In practice this is the real gate. Trustees will not vote for something their own adviser has not backed."]],
+ "board of trustees":[
+  ["elected and appointed members","Some are elected by the members, some appointed by the city or county. Most are not investment professionals."],
+  ["sets the asset allocation","They decide how much of the fund goes into each kind of investment, and they hire the chief investment officer and the consultant."],
+  ["approves the commitment","The vote happens in open session with public comment, so the argument has to survive being made in public."],
+  ["does not direct the fund","Once invested they are limited partners. Telling the manager what to do would cost them the limited liability that protects the plan."]],
+ "fund counsel":[
+  ["forms the partnership","It creates the legal vehicle and drafts the limited partnership agreement that governs what the manager may and may not do."],
+  ["structures around UBTI","Pensions pay no tax, but borrowed money inside an investment can make part of their income taxable. The structure has to be built to avoid that."],
+  ["five side letters","Each plan negotiates its own extra terms. Those letters are reconciled with most-favoured-nation clauses so nobody quietly gets a better deal."],
+  ["not project counsel","A different firm writes the land agreement, the joint powers authority and the intercreditor. Mixing the two roles creates conflicts."]],
+ "the operating partner":[
+  ["the developer","The firm that actually builds the thing, leases it and runs it once it is open."],
+  ["a fee at about 4%","$17.8M in fees and no ownership. It is paid for doing the work, not for owning the outcome."],
+  ["its incentive is to complete","A fee rewards finishing. It does not reward performance over twenty years, which is a real weakness of the arrangement."],
+  ["should co-invest","Putting some of its own money in is the correction: a bad outcome then costs the developer too."]],
+ "the right to remove":[
+  ["the manager's duty runs to the plans","Not to the project and not to the city. If the two ever conflict, the manager is legally obliged to choose the plans."],
+  ["if the development stalls","Its job at that moment is to protect the plans from the developer, which may mean replacing them mid-construction."],
+  ["which is why they cannot be the same party","A structure needs someone with the standing and the obligation to turn on you. That cannot be yourself."]],
+ "award Aug 2028, close Oct 2029":[
+  ["fourteen months","The whole window between winning the competition and having to close on the land."],
+  ["you cannot start earlier","Before the award there is no asset for a pension to examine, and plans do not commit to an intention."],
+  ["you cannot finish later","The land purchase has a date. If the money is not there, the award lapses and the process starts again."]],
+ "soft-circle, bridge, or a longer ENA":[
+  ["soft-circle before the award","Plans do their checking on the manager and the structure in advance, so only the asset is left to review once the site is won."],
+  ["bridge the close","First-loss money plus a construction lender fund the close, and the pension commitments take that out over the following eighteen months."],
+  ["a longer ENA","An exclusive negotiating agreement reserves the site while terms are settled. Metro's own joint development agreements run twenty-four to sixty months."]],
+ "$61.4M public awards":[
+  ["a state infill loan","About $25.0M from the state programme that funds infrastructure on infill housing sites."],
+  ["a financing district","About $27.7M of bonds against future property tax growth, specifically for the slope and the excavation."],
+  ["a stronger California credit price","About $8.7M more if tax credits sell at a better price than the base case assumes."],
+  ["named, not committed","All three are identified and none is awarded. Counting them takes the project's exposure to about $138.9M."]],
+ "$383M cost, $153M worth":[
+  ["$8.90M of income at about 5.8%","Capitalising the net income at the rate the market uses gives roughly $153M — and the brief's own property tax line implies the same figure."],
+  ["the loan takes $107.5M","The mortgage has first claim on that value and takes most of it."],
+  ["about $26M left for Slice C","After Slice A's $19.3M, that is what remains against $145.3M owed."],
+  ["so there is no exit here","Selling or refinancing this building does not repay Slice C. The other half has to come from project two."]],
+ "$210 a gross sf":[
+  ["the market parcel yields 2.3%","Income divided by cost. Against a 6.5% cost of capital, the building loses money on every dollar invested."],
+  ["it needs about a 6.5% yield on cost","To break even on capital the same income would have to be produced by roughly $137M of building, not $383M."],
+  ["that is mid-rise, not a tower","$210 a square foot is wood-frame or light construction of five to eight storeys. No tower is built for that."],
+  ["a condition of the structure","So the model works on later buildings only if those buildings are cheap. That is a condition on the framework, not an assumption hidden inside it."]],
+ "$0.0M cash at closing":[
+  ["the land is not bought","It is traded. The works recorded against the title are the consideration, and no money moves."],
+  ["$45.7M is the ceiling on the offset","The land is worth no more than that, so no more than that can be credited against the works."],
+  ["the works still have to be funded","Recording an obligation does not pay for it. Finding that money is the whole of Part Two."]],
+ "land value is a residual":[
+  ["what the finished building is worth","Start from the value of the completed building, which the rent sets."],
+  ["the tower produces a negative number","Subtract what it costs to build and the remainder is less than zero, because the scheme does not pencil."],
+  ["which is R2, ranked first","If the land is worth nothing there is nothing to offset the works with, which is why this risk is ranked above all the others."]],
+ "$50.5M crosses out":[
+  ["its own sources come to $178.2M","Tax credits, bonds and six separate grants, all raised against a hundred homes."],
+  ["its apportioned cost is $127.7M","That is the hundred homes' fair share of the $510.8M of housing cost."],
+  ["the surplus carries the market homes","The $50.5M difference is spent on the three hundred market homes. More affordable homes would mean more cross-subsidy."]],
+ "$15.8M to $90.0M balance":[
+  ["$15.8M if every grant lands","About $1.2M a year over thirty years — manageable for almost any payer."],
+  ["$90.0M if only the firm money does","About $7.1M a year, which is a different conversation entirely."],
+  ["whoever signs the Offner-Dean lease pays","A special tax district can fund it up front; a financing district refinances it later. Either way somebody signs."],
+  ["none has agreed","This is the one condition the brief leaves openly unresolved, and it should stay visible rather than be smoothed over."]],
+ "$119.3M LIHTC and bonds":[
+  ["$1.19M a home","Against the roughly $750,000 a home that the state's cost limits normally permit for tax credit equity."],
+  ["if it is basis-limited","Applying those limits cuts the credits by about $45M, because credits are calculated on eligible cost, not on need."],
+  ["then the gap is nearer $245M","And four numbers downstream move with it, including everything in Part Four."],
+  ["a tax credit consultant settles it","A few thousand dollars of advice resolves the largest single uncertainty in the stack. It is the cheapest check anyone could write."]]
+};
+
+/* the steps in the column: the facts of the step, nothing else */
+const STEPTEXT = {
+ "Parcel Y-1":"CRA/LA, the wound-up redevelopment agency, holds the land and must dispose of it. A fenced lot, guarded under a purchase order to June 2027.",
+ "The floor area":"Either 1,269,150 sf of inherited rights or 864,504 sf at 9:1. The 2025 repeal carried no savings clause and no counsel opinion exists.",
+ "(G) exempt surplus":"Gov. Code 54221(f)(1)(G). Four hundred homes, a hundred affordable at 25% for 55 years, on 2.205 acres, declared at a public meeting on written findings.",
+ "Competition":"Every entity that would have been noticed bids instead. Award about August 2028.",
+ "The four approvals":"Governing Board, then Oversight Board, then Department of Finance, then HCD. Each can send it back.",
+ "Fair reuse value":"HSC 33433. Station works, park and 55-year covenants recorded on the title, and the parcel appraised carrying them. A $45.7M offset and no cash.",
+ "The building":"$510.8M of housing and $115.0M of station, less a shaft counted twice. $1.28M a home. Tower premium, shoring and contamination unpriced.",
+ "The station parcel":"A joint powers authority holds it and leases it back, outside the city debt limit. $25.0M firm; the balance over thirty years at 6.8%.",
+ "The affordable parcel":"A hundred homes at 55 years in a tax-credit partnership — nonprofit at 0.01%, investor at 99.99% exiting after fifteen years. Sources $178.2M against $127.7M of cost.",
+ "The market parcel":"Three hundred homes at 944 net sf, pension-owned from day one, fee developer at about 4%. Rent, loan, equity and Slice A derive here in order.",
+ "Raised":"$310.5M of named sources against $510.8M of housing cost.",
+ "The gap":"$200.3M. $55M of first loss, wiped out first; $145.3M across five pension plans at about $29M each.",
+ "The manager":"An existing firm with a record, fiduciary to the plans. Appoints fund counsel, signs the developer as operating partner, holds the right to remove.",
+ "Five pension plans":"CalPERS, LACERS, LAFPP, UCRP, SBCERA. Separate entities, each with its own board, staff and consultant. Prop 162: duty sole and exclusive to members.",
+ "The raise":"Source, screen, three to nine months of diligence, staff memo, consultant memo, board vote in open session, side letter. Twelve to twenty-four months a plan.",
+ "What comes back":"$383M of cost against $153M of value. The loan takes $107.5M and Slice A $19.3M, leaving about $26M against $145.3M. $93M to $112M returns over a decade.",
+ "Project two":"No first-loss layer, documents drafted, counterparties standing, approvals with a worked example. The gap falls to about $170M.",
+ "The precedent":"A development obligation substituting for a land price, with pension capital organised behind it."
+};
+
+/* a line that says what a component is, read at a glance beside it */
+const GLOSS = {
+ "$197,000 purchase order":"the agency's own instruction to pay a guard firm to watch an empty lot, running to June 2027",
+ "minus $106,000 a year":"guarding costs about $109,000 a year and film shoots bring about $3,000 — thirty-six dollars out for every one in",
+ "fenced since 2013":"the park closed in 2013 and the stair gates have been locked ever since, so nobody has walked the site in twelve years",
+ "1,269,150 sf":"the floor area the parcel would carry if the rights granted under the old Bunker Hill plan survived its repeal",
+ "864,504 sf":"the floor area with no inherited rights at all — nine feet of building for every foot of land, which the zoning allows outright",
+ "Ordinance 188419":"repealed the Bunker Hill plan in January 2025 with no savings clause, the sentence that would have preserved rights already granted",
+ "Gov. Code 54221(f)(1)(G)":"the clause that lets an agency call land exempt surplus when it is going to housing at a set affordability, so it need not be offered around",
+ "Gov. Code 54222":"the ordinary route — notice the land to schools and housing sponsors and wait sixty days — which the exempt declaration skips",
+ "2.205 acres":"the exemption covers sites between one and ten acres, so the parcel qualifies on area without argument",
+ "400 homes, 100 affordable":"a quarter of the homes held at lower rents for fifty-five years, which is the affordability test met exactly",
+ "Resolution 25-02":"CRA/LA's standing resolution treating the parcel as ordinary surplus land; a new declaration at a public meeting supersedes it",
+ "PRC 21080.66":"the infill exemption from a full environmental review, which takes the longest unknown out of the bidding timetable",
+ "RFQ then RFP":"qualifications first to shortlist teams, then proposals to price the work — forty and sixty-five day clocks in 2017",
+ "Governing Board":"CRA/LA's own three members, appointed by the Governor; it votes first, and it has not met since January 2026",
+ "Oversight Board":"seven people representing the schools and the county, who would have received the cash from a sale — the hardest yes to get",
+ "Department of Finance":"the state reviews what the Oversight Board approved: about a hundred days, then a further sixty-day window to ask again",
+ "HCD":"the state housing department must be given thirty days' notice before the land moves, to confirm the Surplus Land Act was followed",
+ "HSC 34191.5(c)(2)(B)":"directs the proceeds of a cash sale out to the schools and the county rather than into this building",
+ "HSC 33433":"a redevelopment successor sells at fair reuse value: the land appraised carrying every obligation recorded on it",
+ "$45.7M appraisal":"the land value established in the 2017 round, and the ceiling on what the recorded works can be credited against",
+ "$115.0M station works":"the Metro portal rebuild, written onto the title so the appraiser must value the land carrying the duty to deliver it",
+ "the park":"about three-quarters of the lot handed back as public open space in perpetuity, recorded against the land the same way",
+ "55-year covenants":"a deed restriction on a hundred homes that binds any future owner, which is exactly why it lowers what the land is worth",
+ "land value is a residual":"what the finished building is worth minus what it costs to build — a scheme that does not pencil leaves land worth nothing",
+ "$0.0M cash at closing":"no money changes hands; the recorded obligations are the consideration, and every one of them still has to be funded",
+ "$580 a gross sf":"the assumed hard construction cost for each gross square foot, carrying no premium at all for building tall",
+ "526,160 gsf":"gross square feet of residential floor area, counting corridors, cores and walls inside the envelope",
+ "400 homes":"three hundred let at market rent and a hundred held affordable, at about $1.28M of cost each",
+ "$510.8M housing":"the housing share of the cost once the station works are set aside and counted separately",
+ "$615.8M building one":"housing plus station less the shaft counted on both sides — a floor, with the tower premium and contamination unpriced",
+ "Gov. Code 6500":"lets two public bodies form a joint powers authority, a separate legal entity able to hold the station and sign for it",
+ "Article XVI section 18":"the constitutional cap on city debt without a public vote; a lease paying only for what is occupied falls outside it",
+ "$15.0M AHSC transport":"the transport share of a state programme funded by carbon permit sales — this piece is firm money",
+ "$40.0M FTA":"a Federal Transit Administration contribution, outside the base case because no application has been made",
+ "$30.0M district bonds":"bonds repaid from property tax growth inside a district drawn around the site; no such district has been formed",
+ "$4.2M New Markets":"a federal tax credit allocated by competition to investment in low-income areas",
+ "$10.0M capped share":"the most of the station cost the building agrees to carry out of its own money",
+ "$15.8M to $90.0M balance":"what is left of the station cost after the awards, over thirty years at 6.8% — every grant landing, against only the firm money",
+ "three working portals":"Pershing Square already has three entrances in use, which is precisely why Metro has little reason to pay for a fourth",
+ "$119.3M LIHTC and bonds":"an investor buys federal tax credits for cash and that cash becomes equity; at $1.19M a home it sits above the state's usual limits",
+ "$20.0M AHSC housing":"the housing share of the same cap-and-trade programme that funds the transport piece",
+ "$15.0M LACAHSA":"the county's new affordable housing agency, funded by Measure A, whose awards are not yet routine",
+ "$10.0M HCD TOD":"a state grant for housing built next to transit, whose rounds open intermittently rather than every year",
+ "$6.4M Infill Grant":"a state grant for the infrastructure an infill housing site needs before building can start",
+ "$6.0M CalHFA":"a state housing finance loan ranking behind the first mortgage — debt to be repaid, not a grant",
+ "$1.5M FHLB":"a Federal Home Loan Bank affordable housing award, about the most that programme gives any one project",
+ "$50.5M crosses out":"the affordable parcel raises more than its own share of cost, and the surplus is spent on the market homes",
+ "944 net sf at $4.40":"the average home and the monthly rent charged per square foot of it, about $4,150 a month",
+ "$14.95M gross rent":"three hundred homes across twelve months, before a single deduction is taken",
+ "less 5% vacancy":"an allowance for homes standing empty between tenancies and for rent that is never collected",
+ "less $11,000 and $500 a home":"what it costs to run each home for a year, plus a reserve set aside for replacing what wears out",
+ "less 1.21% property tax":"tax is charged as a share of value, so this line quietly states what the building is reckoned worth: about $153M",
+ "$8.90M net operating income":"rent after vacancy, running costs, reserves and tax — the only number a lender will actually lend against",
+ "$7.74M debt service":"the yearly payment a lender will permit, sized so that income covers it 1.15 times over",
+ "$107.5M permanent loan":"the mortgage that payment supports at 6.65% over forty years; the income sets the loan, not the other way round",
+ "$19.3M equity":"what is left of the market parcel's own sources once the mortgage is taken, priced at a 6% yield",
+ "$126.8M Slice A":"mortgage and equity held together as one position backed by rent at a blended 7.0%, which one pension can hold whole",
+ "$310.5M raised":"every source the stack can name by name, set against $510.8M of housing cost",
+ "$5.5M deferred fee":"developer fee left in the deal rather than drawn at closing, which counts as a source because nobody has to find it",
+ "$55M first loss":"money that agrees to be wiped out before anyone else loses a dollar, so the rest of the gap becomes investable",
+ "$145.3M Slice C":"the rest of the gap across five pension plans at about $29M each, ranking behind the mortgage and behind Slice A",
+ "a 10% overrun is $62M":"first loss absorbs $55M of that and everything beyond it lands straight on Slice C — which is how thin the cover is",
+ "Article XVI section 17":"Proposition 162: every retirement board's duty runs solely and exclusively to its own members, so none may defer to another",
+ "1–2% of its own capital":"the manager's own money in beside the plans, and the first thing any board checks because it is the cheapest test",
+ "1–2% fee, 20% carry":"an annual fee on the money managed, plus a fifth of the profit once investors have had about 8%",
+ "fund counsel":"the firm that forms the partnership, writes the agreement between manager and plans, and structures around the tax trap",
+ "the operating partner":"the developer, hired on a fee of about 4% to build and run the asset rather than given a share of it",
+ "the right to remove":"the manager's power to fire the developer mid-course, which is the single reason the two cannot be one firm",
+ "CalPERS":"the largest public plan in the country, which makes it the one that validates the structure and the slowest to move",
+ "LACERS":"the pension for the city's civilian staff, most of whom cannot afford to live in the city they serve",
+ "LAFPP":"the pension for sworn officers and firefighters — the same housing argument, put more sharply",
+ "UCRP":"the university's own plan, which cannot house its staff or faculty near its campuses either",
+ "SBCERA":"a smaller county system, quicker to decide and readier to look at an unusual structure — the likely first yes",
+ "Prop 162":"the 1992 ballot measure making each board's duty sole and exclusive to its members, above any city or state instruction",
+ "board of trustees":"elected and appointed members, mostly not investment professionals, who vote in open session with the public there",
+ "the consultant":"the board's own adviser, who writes a separate memo on the same deal; without their backing the vote does not happen",
+ "3 to 9 months of diligence":"investment, operational, legal and reference checks run by plan staff before anything reaches the trustees",
+ "12 to 24 months a plan":"from first contact to a signed commitment, for one plan — and five of them are needed",
+ "award Aug 2028, close Oct 2029":"fourteen months between winning the site and having to close on it, into which five commitments must fit",
+ "soft-circle, bridge, or a longer ENA":"indications gathered before the award, borrowing across the close, or a longer exclusive negotiating period",
+ "signed, not wired":"a commitment is a promise to fund when called, not cash on day one; the money arrives across construction",
+ "$7.1M a year at 3%":"a fixed yearly payment on the plans' $236M so the position reads as income rather than a bet, paid at the fund",
+ "$61.4M public awards":"a state infill loan, a financing district and a better price for the credits — all named, none of them committed",
+ "$17.1M refinancing":"extra borrowing the building can carry once it is let and the loan re-sized, around 2035 to 2037",
+ "$14.9M to $34.0M residual":"whatever value is left at the end of the term, depending on how widely the fifty-five-year covenant is written",
+ "$383M cost, $153M worth":"the difference is the reason selling or refinancing this building cannot repay Slice C at all",
+ "46 to 56 cents":"what actually returns on each dollar of the $200.3M, spread across roughly a decade",
+ "no first-loss layer":"by the second building the structure is proven, so the risk premium first loss was paying for is simply retired",
+ "documents drafted":"the partnership, the disposition agreement and the intercreditor are negotiated once and then reused",
+ "$210 a gross sf":"what later buildings have to cost for the model to throw off surplus — mid-rise construction, not a tower",
+ "2.3% against 6.5%":"yield on cost against the cost of the money funding it; the distance between those two numbers is the whole problem",
+ "a development obligation":"works recorded against land can stand in place of a cash price, which is the first half of the precedent",
+ "pension capital behind it":"and pension money can be organised to fund those works voluntarily — persuaded, not taxed and not appropriated"
+};
+
+const LANE={w:"workbook",s:"statute",c:"CRA/LA",m:"Metro",p:"programme",o:"derived"};
+const TOT=615.8;
+const PARTMONEY={land:45.7, bldg:615.8, mach:145.3, back:112.0};
+const PARTNOTE={
+ land:["The land is not bought. It is traded for works written onto its title, which is what drops the price to nothing \u2014 and those works still have to be paid for, which is the next part. Before any of that, one unanswered legal question about how much building the parcel may carry blocks everything below it.","$45.7M is the most the swap can offset"],
+ bldg:["$615.8M to build, and that is a floor rather than a price. Three parcels, because the money for each comes back a different way: the station through a lease, the affordable homes through tax credits, the market homes through rent. What none of those three can repay is $200.3M.","base cost"],
+ mach:["None of this exists yet. A manager bound to the pensions, a law firm, a developer on a fee, five retirement systems each with its own board and its own adviser, and a fundraising process that takes one to two years per plan when the land has to close in fourteen months.","none of it exists yet"],
+ back:["About half of the $200.3M returns, in pieces, over a decade: public awards, a refinancing, whatever value is left at the end. The other half comes from the buildings that follow \u2014 which is a condition placed on the framework, not an assumption buried inside it.","$93M to $112M of $200.3M"]};
+
+/* ===================================================================
+   THE TREE: parts -> steps -> components -> factors
+=================================================================== */
+let ROOT=[], ALL=[];
+function node(label,note,money,depth,kind,src){
+  return {label,note,money,depth,kind,src,children:[],parent:null,
+          x:0,y:0,w:0,h:0,tx:0,ty:0,a:0,ta:0,bl:0,tbl:0,
+          X:0,Y:0,Z:0,sx:0,sy:0,ss:1,sz:0,on:false};
+}
+function build(){
+  ROOT=[]; ALL=[];
+  Object.keys(PART).forEach(pk=>{
+    const p=node(PART[pk].replace(/^[IV]+\s+/,""), PARTNOTE[pk][0], PARTMONEY[pk], 0, "part", pk);
+    p.roman=(PART[pk].match(/^[IV]+/)||[""])[0];
+    p.rule=PARTNOTE[pk][1];
+    CHAIN.filter(c=>c.p===pk).forEach(c=>{
+      const st=node(c.t, c.s, c.w, 1, "step", c);
+      st.rule=c.r; st.parent=p;
+      FIG.filter(f=>f[2]===c.k).forEach(f=>{
+        const fg=node(f[1], f[4]||"", 0, 2, "fig", f);
+        fg.lane=LANE[f[0]]; fg.parent=st;
+        (SUB[f[1]]||[]).forEach(sb=>{
+          const s3=node(sb[0], sb[1], 0, 3, "sub", sb); s3.parent=fg;
+          fg.children.push(s3);
+        });
+        st.children.push(fg);
+      });
+      p.children.push(st);
+    });
+    ROOT.push(p);
+  });
+  (function w(ns){ ns.forEach(n=>{ ALL.push(n); w(n.children); }); })(ROOT);
+}
+function countAll(n){ let c=n.children.length; n.children.forEach(k=>c+=countAll(k)); return c; }
+function value(n){ return mode==="count" ? countAll(n) : (n.money||0); }
+function fam(n){ const o=[]; let c=n; while(c){ o.unshift(c); c=c.parent; } return o; }
+
+/* ===================================================================
+   STATE
+=================================================================== */
+const cv=$("cv"), ctx=cv.getContext("2d");
+let W=0,H=0,DPR=1, mode="money", view="chain", hov=null, sel=null, reading=false;
+let cur={part:null, step:null, fig:null, sub:null};
+let HIT=[];
+const FONT=()=>getComputedStyle(document.body).fontFamily;
+const COLHEAD=["the steps","what the step holds","what that is made of"];
+
+function geom(){
+  const barH=document.documentElement.classList.contains('bare')?H*0.012:Math.max(44,H*0.064), readH=H*0.140;
+  return {strip:H*0.050, top:H*0.105, bot:H-barH-readH-H*0.032,
+          x0:W*0.030, x1:W*0.970, barH, readH, S:Math.min(W,H)};
+}
+function wrap(t,maxW,maxLines){
+  const words=String(t).split(/\s+/), out=[]; let line="";
+  for(let i=0;i<words.length;i++){
+    const test=line?line+" "+words[i]:words[i];
+    if(ctx.measureText(test).width>maxW && line){
+      out.push(line); line=words[i];
+      if(out.length===maxLines){ out[maxLines-1]=clip(out[maxLines-1],maxW,true); return out; }
+    } else line=test;
+  }
+  if(line) out.push(line);
+  return out.slice(0,maxLines);
+}
+function lead(t){
+  const m=String(t).match(/^[^.]+\.(\s+[^.]+\.)?/);
+  let out=m?m[0].trim():String(t);
+  if(out.length<46 && out.length<String(t).length){
+    const m2=String(t).match(/^(?:[^.]+\.\s*){1,3}/); if(m2) out=m2[0].trim();
+  }
+  return out;
+}
+function clip(t,maxW,force){
+  let s=String(t);
+  if(!force && ctx.measureText(s).width<=maxW) return s;
+  while(ctx.measureText(s+"…").width>maxW && s.length>2) s=s.slice(0,-1);
+  return s.replace(/[\s,;:.]+$/,"")+"…";
+}
+
+/* ===================================================================
+   THE CHAIN — one part at a time, dropping down and to the right
+=================================================================== */
+let beatT0=0, beatMs=1;
+function subUp(){
+  if(!reading || !cur.step || !cur.step.children.length) return -1;
+  const k=cur.step.children.length;
+  const t=(performance.now()-beatT0)/Math.max(1,beatMs);
+  return Math.max(0, Math.min(k-1, Math.floor(t*k)));
+}
+function upIn(ci){
+  if(!reading) return null;
+  if(ci===0) return cur.step;
+  if(ci===1){ const i=subUp(); return i<0?null:cur.step.children[i]; }
+  return null;
+}
+function glossOf(nd){
+  if(nd.depth===1) return STEPTEXT[nd.label] || nd.note || "";
+  if(nd.depth===0) return nd.note || "";
+  return GLOSS[nd.label] || "";
+}
+function columns(){
+  const out=[];
+  if(!cur.part) return out;
+  out.push({items:cur.part.children, sel:cur.step, d:0});
+  if(cur.step && cur.step.children.length) out.push({items:cur.step.children, sel:cur.fig, d:1});
+  if(cur.fig  && cur.fig.children.length)  out.push({items:cur.fig.children,  sel:cur.sub, d:2});
+  return out;
+}
+function layoutChain(){
+  const G=geom();
+  ALL.forEach(n=>{ n.ta=0; });
+  HOME=[]; COLS=[];
+
+  if(!cur.part){
+    const span=G.bot-G.top, rowH=Math.min(span/4, H*0.150);
+    const y0=G.top+(span-rowH*4)/2;
+    const mv=Math.max(1,...ROOT.map(value));
+    ROOT.forEach((p,i)=>{
+      p.tx=G.x0; p.ty=y0+rowH*i+rowH*0.44; p.w=G.x1-G.x0; p.h=rowH; p.ta=1;
+      p.tbl = value(p)>0 ? 4+Math.sqrt(value(p)/mv)*(G.x1-G.x0)*0.46 : 0;
+      if(p.a<0.02) p.x=p.tx-20;
+      HOME.push(p);
+    });
+    return;
+  }
+
+  const C=columns();
+  const span=G.x1-G.x0, cw=span/3, pad=cw*0.055;
+  const top=G.top+H*0.165;
+  C.forEach((c,ci)=>{
+    const cx=G.x0+cw*ci+(ci?pad:0), iw=cw-pad*(ci?2:1);
+    const avail=G.bot-top;
+    const up=upIn(ci);
+    c.items.forEach(nd=>{ nd.open = (nd===up) || (nd===sel); });
+    const mv=Math.max(1,...c.items.map(value));
+    c.x=cx; c.w=iw; c.top=top;
+    /* size the type to the words, so nothing anywhere is cut short */
+    const numOf = nd => mode==="count" ? (countAll(nd)||"")+"" : (nd.money?"$"+nd.money.toFixed(1)+"M":"");
+    let fs=Math.max(8, Math.min(13, avail*0.040)), gs=1, total=0;
+    for(let pass=0; pass<14; pass++){                 /* every label fits whole */
+      let worst=0;
+      c.items.forEach(nd=>{
+        const num=numOf(nd);
+        ctx.font="900 "+Math.max(7,fs*0.84)+"px "+FONT();
+        const nw=num?ctx.measureText(num).width+12:0;
+        ctx.font="900 "+fs+"px "+FONT();
+        worst=Math.max(worst, ctx.measureText(nd.label).width+nw+6);
+      });
+      if(worst<=iw || fs<=7) break;
+      fs*=0.94;
+    }
+    for(let pass=0; pass<14; pass++){                 /* and every line of text fits too */
+      gs=Math.max(6.2, fs*0.72);
+      ctx.font=gs+"px "+FONT();
+      total=0;
+      c.items.forEach(nd=>{
+        if(nd.open){
+          nd.lines=wrap(glossOf(nd), iw-4, 24);
+          nd.hT=fs*1.55 + nd.lines.length*gs*1.26 + gs*1.0;
+        } else { nd.lines=null; nd.hT=fs*2.05; }
+        total+=nd.hT;
+      });
+      if(total<=avail || fs<=6.6) break;
+      fs*=0.93;
+    }
+    c.fs=fs; c.gs=gs; c.rowH=fs*2.05;
+    let yy=top+Math.max(0,(avail-total)*0.08);
+    c.items.forEach(nd=>{
+      nd.tx=cx; nd.ty=yy+nd.hT*0.5; nd.w=iw; nd.ta=1; nd.col=ci;
+      if(!nd.h) nd.h=nd.hT;
+      yy+=nd.hT;
+      nd.tbl = value(nd)>0 ? 2+Math.sqrt(value(nd)/mv)*(iw*0.66) : 0;
+      if(nd.a<0.02) nd.x=nd.tx-16;
+    });
+    COLS.push(c);
+  });
+}
+let HOME=[], COLS=[];
+
+function drawStrip(){
+  const G=geom();
+  const n=ROOT.length, cw=(G.x1-G.x0)/n;
+  const fs=Math.max(7,G.S*0.0092);
+  ctx.font=fs+"px "+FONT(); ctx.textAlign="left";
+  ROOT.forEach((p,i)=>{
+    const on=(p===cur.part), x=G.x0+cw*i;
+    ctx.globalAlpha=on?1:0.26; ctx.fillStyle="#fff";
+    ctx.font=(on?"900 ":"")+fs+"px "+FONT();
+    const label=(p.roman?p.roman+"  ":"")+p.label.toUpperCase();
+    ctx.fillText(clip(label,cw-14), x, G.strip);
+    if(on){ ctx.fillRect(x, G.strip+fs*0.52, Math.min(cw-14,ctx.measureText(label).width), 1.4); }
+    p.sx=x; p.sy=G.strip-fs*0.8; p.sw=cw-14; p.sh=fs*2.0;
+    ctx.globalAlpha=1;
+  });
+  ctx.globalAlpha=.12; ctx.strokeStyle="#fff"; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(G.x0,G.strip+H*0.022); ctx.lineTo(G.x1,G.strip+H*0.022); ctx.stroke();
+  ctx.globalAlpha=1;
+}
+
+function drawHome(){
+  const G=geom();
+  HOME.forEach(p=>{
+    const hi=(p===hov||p===sel), A=p.a, x=p.x, y=p.y;
+    const fs=Math.max(22,G.S*0.047);
+    HIT.push(p);
+    ctx.textAlign="left"; ctx.fillStyle="#fff";
+    /* roman */
+    ctx.globalAlpha=A*0.34; ctx.font="900 "+fs*0.52+"px "+FONT();
+    ctx.fillText(p.roman, x, y);
+    const rx=x+ctx.measureText(p.roman+"   ").width;
+    /* name */
+    ctx.globalAlpha=A*(hi?1:0.90); ctx.font="900 "+fs+"px "+FONT();
+    ctx.fillText(p.label.toUpperCase(), rx, y);
+    /* bar */
+    ctx.textAlign="left"; ctx.globalAlpha=A*(hi?0.80:0.28);
+    ctx.fillRect(rx, y+fs*0.40, p.bl, Math.max(2,fs*0.065));
+    /* one line of why */
+    ctx.globalAlpha=A*(hi?0.68:0.40);
+    ctx.font=Math.max(8,fs*0.26)+"px "+FONT();
+    ctx.fillText(clip(p.rule, (G.x1-rx)*0.9), rx, y+fs*0.82);
+    ctx.globalAlpha=1;
+  });
+  ctx.globalAlpha=.26; ctx.fillStyle="#fff"; ctx.textAlign="left";
+  ctx.font=Math.max(7,G.S*0.0086)+"px "+FONT();
+  ctx.fillText("click a part to open it", G.x0, G.bot+H*0.020);
+  ctx.globalAlpha=1;
+}
+
+function drawPartHead(){
+  const G=geom(), p=cur.part, A=p.a;
+  const fs=Math.max(13,G.S*0.0225), y=G.top+H*0.052;
+  ctx.textAlign="left"; ctx.fillStyle="#fff";
+  ctx.globalAlpha=0.34; ctx.font="900 "+fs*0.50+"px "+FONT();
+  ctx.fillText(p.roman, G.x0, y);
+  const rx=G.x0+ctx.measureText(p.roman+"   ").width;
+  ctx.globalAlpha=1; ctx.font="900 "+fs+"px "+FONT();
+  ctx.fillText(p.label.toUpperCase(), rx, y);
+  const num = mode==="count" ? countAll(p)+" things" : "$"+p.money.toFixed(1)+"M";
+  ctx.textAlign="right"; ctx.globalAlpha=.85; ctx.font="900 "+fs*0.72+"px "+FONT();
+  ctx.fillText(num, G.x1, y);
+  ctx.textAlign="left"; ctx.globalAlpha=.42;
+  const bandW=(G.x1-G.x0)*0.80, bandH=(G.top+H*0.134)-(y+fs*0.50);
+  let ns=Math.max(7,fs*0.33), lines=[];
+  for(let pass=0; pass<12; pass++){
+    ctx.font=ns+"px "+FONT();
+    lines=wrap(p.note, bandW, 20);
+    if(lines.length*ns*1.38<=bandH || ns<=6.4) break;
+    ns*=0.92;
+  }
+  lines.forEach((l,i)=>ctx.fillText(l, G.x0, y+fs*0.50+ns*1.15+i*ns*1.38));
+  ctx.globalAlpha=.12; ctx.strokeStyle="#fff"; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(G.x0,G.top+H*0.142); ctx.lineTo(G.x1,G.top+H*0.142); ctx.stroke();
+  ctx.globalAlpha=1;
+}
+
+function drawChain(){
+  const G=geom();
+  drawStrip();
+  if(!cur.part){ drawHome(); return; }
+  drawPartHead();
+
+  COLS.forEach((c,ci)=>{
+    const fs=Math.max(7.5, Math.min(12.5, c.rowH*0.40));
+    /* head */
+    ctx.textAlign="left"; ctx.globalAlpha=.30; ctx.fillStyle="#fff";
+    ctx.font=Math.max(6.5,fs*0.58)+"px "+FONT();
+    ctx.fillText(COLHEAD[ci].toUpperCase().split("").join(" "), c.x, c.top-H*0.026);
+    /* the column's own rule */
+    ctx.globalAlpha=.14; ctx.strokeStyle="#fff"; ctx.lineWidth=1;
+    const lastI=c.items[c.items.length-1];
+    ctx.beginPath(); ctx.moveTo(c.x-7, c.top-H*0.014);
+    ctx.lineTo(c.x-7, (lastI?lastI.y+lastI.h*0.5:c.top)); ctx.stroke();
+    ctx.globalAlpha=1;
+
+    c.items.forEach(nd=>{
+      const isSel=(nd===c.sel), hi=(nd===hov)||isSel, A=nd.a, x=nd.x, y=nd.y;
+      HIT.push(nd);
+      /* marker */
+      ctx.fillStyle="#fff";
+      if(nd.children.length){
+        ctx.globalAlpha=A*(hi?0.95:0.44);
+        ctx.beginPath();
+        if(isSel){ ctx.moveTo(x-6.4,y-2.9); ctx.lineTo(x-1.2,y); ctx.lineTo(x-6.4,y+2.9); }
+        else { ctx.moveTo(x-6.4,y-2.4); ctx.lineTo(x-2.0,y); ctx.lineTo(x-6.4,y+2.4); }
+        ctx.fill();
+      } else { ctx.globalAlpha=A*0.34; ctx.fillRect(x-6.4,y-0.6,4.2,1.2); }
+      /* selected slot */
+      if(isSel){ ctx.globalAlpha=A*0.55; ctx.fillRect(x-7.8,y-nd.h*0.42,1.6,nd.h*0.84); }
+      ctx.globalAlpha=1;
+
+      /* the label and the number on one line; what it is, in full, beneath */
+      const sz=c.fs, gsz=c.gs, bold=(hi||ci===0)?"900 ":"";
+      const top0 = y-nd.h*0.5;
+      const lab = nd.open ? top0+sz*1.05 : y+sz*0.34;
+      const num = mode==="count" ? (countAll(nd)||"")+"" : (nd.money?"$"+nd.money.toFixed(1)+"M":"");
+      ctx.font="900 "+Math.max(7,sz*0.84)+"px "+FONT();
+      const nw = num ? ctx.measureText(num).width+12 : 0;
+
+      ctx.font=bold+sz+"px "+FONT();
+      ctx.textAlign="left"; ctx.globalAlpha=A*(isSel?1:(hi?0.95:(ci===0?0.82:0.68)));
+      ctx.fillText(clip(nd.label, nd.w-nw-4), x, lab);
+
+      if(num){
+        ctx.textAlign="right"; ctx.globalAlpha=A*(hi?1:0.62);
+        ctx.font="900 "+Math.max(7,sz*0.84)+"px "+FONT();
+        ctx.fillText(num, x+nd.w, lab);
+      }
+      if(nd.bl>0.5){
+        const th=Math.max(1.4, sz*0.14);
+        ctx.globalAlpha=A*(hi?0.75:0.24); ctx.textAlign="left";
+        ctx.fillRect(x, lab+Math.max(3,sz*0.30), Math.min(nd.bl, nd.w-2), th);
+      }
+      if(nd.open && nd.lines){
+        ctx.textAlign="left"; ctx.globalAlpha=A*(isSel?0.70:0.48);
+        ctx.font=gsz+"px "+FONT();
+        const gy=lab+sz*0.55+gsz*1.15;
+        nd.lines.forEach((l,i)=>ctx.fillText(l, x, gy+i*gsz*1.26));
+      }
+      ctx.globalAlpha=1;
+    });
+  });
+
+  ctx.textAlign="left"; ctx.globalAlpha=.26; ctx.fillStyle="#fff";
+  ctx.font=Math.max(7,G.S*0.0086)+"px "+FONT();
+  ctx.fillText(reading ? (ri+1)+" of "+SEQ.length+"  \u00b7  "+clockLeft()+" left of "+clockAll()
+                       : "esc goes back one  \u00b7  the read runs "+clockAll(),
+               G.x0, G.bot+H*0.020);
+  if(reading){ ctx.globalAlpha=.55; ctx.fillRect(0,0,W*(ri+1)/SEQ.length,1.6); ctx.globalAlpha=.26; }
+  ctx.textAlign="right";
+  ctx.fillText(mode==="count" ? "bars · how many things each one holds"
+                              : "bars · the money", G.x1, G.bot+H*0.020);
+  ctx.globalAlpha=1;
+}
+
+/* ===================================================================
+   ALL AT ONCE — one path, left to right, with what each step holds
+   rising from it at an angle. The spine is the chain in order; every
+   plume above it is that step's contents. One thing is called out at
+   a time, with its explanation.
+=================================================================== */
+let yaw=0.60, pitch=-0.045, manual=false, drag=null, MAXROWS=1;
+let sep=0.45, sepT=0.45, zoom=0.92, zoomT=0.92, yawT=0.60, pitchT=-0.045;
+let camF={x:0,y:0,z:0}, focusIdx=-1, pickFrom=null, ORDN=1;
+let amb=null, ambAt=0, ambPool=[];
+/* the programme: together, apart, into each one, out, then thing by thing */
+const SHOW=[
+ {at:0,  sep:0.45, zoom:0.92, yaw:0.60, pitch:-0.045, f:-1, pick:null},
+ {at:7,  sep:1.00, zoom:0.92, yaw:0.60, pitch:-0.045, f:-1, pick:null},
+ {at:15, sep:1.00, zoom:2.20, yaw:0.56, pitch:-0.035, f:0,  pick:0},
+ {at:33, sep:1.00, zoom:2.20, yaw:0.56, pitch:-0.035, f:1,  pick:1},
+ {at:51, sep:1.00, zoom:2.20, yaw:0.56, pitch:-0.035, f:2,  pick:2},
+ {at:69, sep:1.00, zoom:2.20, yaw:0.56, pitch:-0.035, f:3,  pick:3},
+ {at:87, sep:1.00, zoom:0.92, yaw:0.60, pitch:-0.045, f:-1, pick:null},
+ {at:95, sep:1.00, zoom:1.10, yaw:0.60, pitch:-0.045, f:-1, pick:"any"},
+ {at:155,end:true}
+];
+let t0=0, lastNow=0, kf=-1;
+
+function layout3d(){
+  ROOT.forEach((p,pi)=>{
+    let row=0;
+    (function walk(n){ n.px=n.depth; n.py=row++; n.plane=pi; n.children.forEach(walk); })(p);
+    p.rows=row;
+  });
+  MAXROWS=Math.max(...ROOT.map(p=>p.rows));
+  let k=0;
+  ROOT.forEach(p=>{ p.ord0=k; (function w(n){ n.ord=k++; n.children.forEach(w); })(p); p.ord1=k-1; });
+  ORDN=Math.max(1,k-1);
+  ambPool=ALL.filter(n=>n.depth>=2);
+}
+function world(){
+  const S=geom().S;
+  return {COL:S*0.088, ROW:S*0.0082, PLN:S*0.425, CAM:S*3.1};
+}
+function setWorld(){
+  const w=world();
+  ALL.forEach(n=>{
+    const p=ROOT[n.plane];
+    n.X=(n.px-1.5)*w.COL;
+    n.Y=(n.py-(p.rows-1)/2)*w.ROW;
+    n.Z=(n.plane-1.5)*w.PLN;          /* the four stand equally apart */
+  });
+}
+function framex(){ const G=geom(); return (G.x0+W*0.105+G.x1)/2; }
+function P(X,Y,Z){
+  const G=geom(), w=world();
+  const cy=Math.cos(yaw), sy=Math.sin(yaw), cp=Math.cos(pitch), sp=Math.sin(pitch);
+  const x2=X*cy + Z*sy, z2=-X*sy + Z*cy;
+  const y3=Y*cp - z2*sp, z3=Y*sp + z2*cp;
+  const s=w.CAM/(w.CAM+z3);
+  return {x:framex() + (x2*s-FCX)*FITK, y:(G.top+G.bot)/2 + (y3*s-FCY)*FITK, s:s*FITK, z:z3};
+}
+let FITK=1, FCX=0, FCY=0;
+function project(){
+  setWorld();
+  const k0=FITK, cx0=FCX, cy0=FCY;
+  FITK=1; FCX=0; FCY=0;                              /* measure it unframed */
+  const w=world(), G=geom(), fx=framex(), midY=(G.top+G.bot)/2;
+  let a=1e9,b=-1e9,c=1e9,d=-1e9;
+  let set=ALL;
+  if(focusIdx>=0){ set=[]; (function W(n){ set.push(n); n.children.forEach(W); })(ROOT[focusIdx]); }
+  set.forEach(n=>{
+    const q=P(n.X,n.Y,n.Z), r=P(n.X+w.COL*2.7,n.Y,n.Z);   /* the bar reaches past the node */
+    [q,r].forEach(t=>{ const X=t.x-fx, Y=t.y-midY;
+      if(X<a)a=X; if(X>b)b=X; if(Y<c)c=Y; if(Y>d)d=Y; });
+  });
+  const availW=(G.x1-G.x0-W*0.105)*1.00, availH=(G.bot-G.top)*0.99;
+  const kT=Math.min(availW/Math.max(1,b-a), availH/Math.max(1,d-c));
+  FITK=k0+(kT-k0)*0.10;
+  FCX=cx0+((a+b)/2-cx0)*0.10;
+  FCY=cy0+((c+d)/2-cy0)*0.10;
+  ALL.forEach(n=>{ const q=P(n.X,n.Y,n.Z); n.sx=q.x; n.sy=q.y; n.ss=q.s; n.sz=q.z; });
+}
+function line(a,b,alpha,wid){
+  ctx.globalAlpha=alpha; ctx.lineWidth=wid;
+  ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
+}
+function draw3d(){
+  project(); HIT=[];
+  const w=world();
+  const call = hov || amb;
+  const line_ = call ? fam(call) : null;
+  ctx.strokeStyle="#fff"; ctx.lineCap="butt"; ctx.lineJoin="miter";
+
+  /* far planes first */
+  const order=ROOT.slice().sort((a,b)=>b.sz-a.sz);
+  order.forEach(p=>{
+    const dim = call && call.plane!==p.plane ? 0.35 : 1;
+
+    /* what contains what: a gutter down, a tick across */
+    (function wire(n){
+      if(n.children.length){
+        const gx=n.X+w.COL*0.40, last=n.children[n.children.length-1];
+        const lit = line_ && line_.indexOf(n)>=0;
+        line(P(gx,n.Y+w.ROW*0.30,n.Z), P(gx,last.Y,last.Z),
+             (lit?0.80:0.20)*dim, lit?1.3:0.75);
+        n.children.forEach(c=>{
+          const on = line_ && line_.indexOf(c)>=0;
+          line(P(gx,c.Y,c.Z), P(c.X,c.Y,c.Z), (on?0.90:0.18)*dim, on?1.3:0.75);
+          wire(c);
+        });
+      }
+    })(p);
+
+    /* a tick for every thing */
+    const mv=Math.max(1,...ALL.map(value));
+    (function beads(n){
+      const on = line_ && line_.indexOf(n)>=0;
+      const len=[0.92,0.62,0.40,0.26][n.depth]*w.COL;
+      const a=P(n.X,n.Y,n.Z), b=P(n.X+len,n.Y,n.Z);
+      const v=value(n);
+      line(a,b, n===call?1:(on?0.85:(n.depth===0?0.90:n.depth===1?0.55:0.30))*dim,
+           n===call?2.6:(n.depth===0?2.2:n.depth===1?1.5:1));
+      if(v>0){ const c=P(n.X+len+w.COL*0.10,n.Y,n.Z),
+                     d=P(n.X+len+w.COL*0.10+Math.sqrt(v/mv)*w.COL*1.5,n.Y,n.Z);
+        line(c,d,(on?0.7:0.22)*dim, Math.max(1,w.ROW*0.30*a.s)); }
+      HIT.push(n);
+      n.children.forEach(beads);
+    })(p);
+
+    /* the part's name, on its own plane */
+    const h=P(p.X,p.Y-w.ROW*2.6,p.Z);
+    const fs=Math.max(8,geom().S*0.0150*h.s);
+    ctx.font="900 "+fs+"px "+FONT(); ctx.textAlign="left";
+    ctx.globalAlpha=(call&&call.plane!==p.plane?0.34:0.95);
+    ctx.fillStyle="#fff";
+    ctx.fillText((p.roman?p.roman+"  ":"")+p.label.toUpperCase(), h.x, h.y);
+  });
+  ctx.globalAlpha=1;
+
+  /* the one thing being called out */
+  if(call){
+    const fs=Math.max(8,geom().S*0.0118*call.ss);
+    const rightward = call.sx < W*0.66;
+    const lx = call.sx + (rightward? 26 : -26)*call.ss;
+    ctx.globalAlpha=.55; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(call.sx+(rightward?6:-6), call.sy);
+    ctx.lineTo(lx-(rightward?6:-6), call.sy); ctx.stroke();
+    ctx.globalAlpha=1; ctx.fillStyle="#fff";
+    ctx.textAlign = rightward ? "left" : "right";
+    ctx.font="900 "+fs+"px "+FONT();
+    ctx.fillText(call.label, lx, call.sy+fs*0.34);
+    ctx.font=Math.max(7,fs*0.70)+"px "+FONT(); ctx.globalAlpha=.46;
+    ctx.fillText(fam(call).slice(0,-1).map(f=>f.label).join("  →  "), lx, call.sy+fs*1.28);
+    ctx.globalAlpha=1;
+  }
+
+  const G=geom();
+
+  /* the key: one line, and where this step sits on it */
+  const KX=G.x0+W*0.030, KY0=G.top+H*0.02, KY1=G.bot-H*0.02;
+  const here = call ? fam(call)[0] : (focusIdx>=0?ROOT[focusIdx]:null);
+  const yOf = o => KY0+(KY1-KY0)*o/ORDN;
+  ctx.strokeStyle="#fff"; ctx.fillStyle="#fff";
+  ROOT.forEach(p=>{
+    const y0=yOf(p.ord0), y1=yOf(p.ord1), on=(p===here);
+    ctx.globalAlpha=on?0.90:0.22; ctx.lineWidth=on?2.0:1.0;
+    ctx.beginPath(); ctx.moveTo(KX,y0); ctx.lineTo(KX,y1); ctx.stroke();
+    ctx.globalAlpha=on?0.80:0.26; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(KX-5,y0); ctx.lineTo(KX+4,y0); ctx.stroke();
+    ctx.globalAlpha=on?1:0.32; ctx.textAlign="right";
+    ctx.font="900 "+Math.max(6.5,G.S*0.0082)+"px "+FONT();
+    ctx.fillText(p.roman||"", KX-9, y0+G.S*0.010);
+  });
+  if(call){
+    const st=fam(call)[1]||call, y=yOf(st.ord);
+    ctx.globalAlpha=1; ctx.lineWidth=1.8;
+    ctx.beginPath(); ctx.moveTo(KX-9,y); ctx.lineTo(KX+13,y); ctx.stroke();
+    ctx.textAlign="left"; ctx.globalAlpha=.75;
+    ctx.font="900 "+Math.max(7,G.S*0.0088)+"px "+FONT();
+    ctx.fillText(clip(st.label, W*0.115), KX+17, y+G.S*0.0034);
+  }
+  ctx.globalAlpha=1;
+
+  ctx.globalAlpha=.26; ctx.textAlign="right";
+  ctx.font=Math.max(7,G.S*0.0086)+"px "+FONT();
+  ctx.fillText("all four parts, all "+ALL.length+" things · drag to turn them", G.x1, G.bot+H*0.020);
+  ctx.globalAlpha=1;
+}
+function pool(){
+  if(pickFrom===null) return [];
+  if(pickFrom==="any") return ambPool;
+  const p=ROOT[pickFrom], out=[];
+  (function w(n){ if(n.depth>=2) out.push(n); n.children.forEach(w); })(p);
+  return out;
+}
+function ambient(now){
+  if(hov||drag) return;
+  const P_=pool();
+  if(!P_.length){ amb=null; return; }
+  if(now<ambAt) return;
+  let n=null,g=0;
+  do{ n=P_[Math.floor(Math.random()*P_.length)]; }while(n===amb && ++g<8);
+  amb=n; ambAt=now+5200/window.SPEED;
+  readout(amb);
+}
+function programme(now){
+  if(!t0){ t0=now; lastNow=now; }
+  const dt=Math.min(0.25,(now-lastNow)/1000);
+  if(hov||drag) t0+=now-lastNow;
+  lastNow=now;
+  let t=(now-t0)/1000;
+  const last=SHOW[SHOW.length-1];
+  if(t>=last.at){ t0=now; t=0; kf=-1; }
+  let k=0; for(let i=0;i<SHOW.length-1;i++) if(t>=SHOW[i].at) k=i;
+  if(k!==kf){
+    kf=k; const K=SHOW[k];
+    sepT=K.sep; zoomT=K.zoom; yawT=K.yaw; pitchT=K.pitch;
+    focusIdx=K.f; pickFrom=K.pick; ambAt=0;
+    if(K.pick===null) amb=null;
+  }
+  const w=world(), e=1-Math.pow(0.02, dt/1.4);
+  sep+=(sepT-sep)*e; zoom+=(zoomT-zoom)*e;
+  if(!manual){ yaw+=(yawT-yaw)*e; pitch+=(pitchT-pitch)*e; }
+  const tx = focusIdx<0 ? 0 : w.COL*0.55;
+  const tz = focusIdx<0 ? 0 : (focusIdx-1.5)*w.PLN;
+  camF.x+=(tx-camF.x)*e; camF.y+=(0-camF.y)*e; camF.z+=(tz-camF.z)*e;
+}
+
+
+function readout(nd){
+  const el=$("read");
+  if(!nd){ el.classList.remove("on"); return; }
+  const kids=countAll(nd);
+  el.querySelector(".w").textContent = nd.money ? "$"+nd.money.toFixed(1)+"M" : (kids? kids+"" : "—");
+  el.querySelector(".pct").textContent = nd.money
+      ? (nd.money/TOT*100).toFixed(1)+"% of the base cost"
+      : (kids? (kids===1?"one thing inside":kids+" things inside") : "a definition, nothing under it");
+  el.querySelector(".t").textContent = fam(nd).map(f=>f.label).join("  →  ");
+  el.querySelector(".s").textContent = nd.note || "";
+  const shown = view==="chain" && (nd===cur.part||nd===cur.step||nd===cur.fig);
+  el.querySelector(".k").textContent =
+      (nd.children.length && !shown) ? nd.children.map(c=>c.label).join("   \u00b7   ") : "";
+  const L=nd.lane;
+  el.querySelector(".r").textContent = nd.rule ||
+      (L==="derived" ? "derived in this file" :
+       L==="CRA/LA"  ? "from CRA/LA" :
+       L==="Metro"   ? "from Metro" :
+       L             ? "from the "+L : "");
+  el.classList.add("on");
+}
+function pick(mx,my){
+  let best=null,bd=1e9;
+  if(view==="chain"){
+    const G=geom();
+    if(my < G.strip+H*0.022){
+      for(const p of ROOT) if(mx>=p.sx-4 && mx<=p.sx+p.sw) return p;
+    }
+    HIT.forEach(nd=>{ if(mx>nd.x-12 && mx<nd.x+nd.w+8 && Math.abs(my-nd.y)<nd.h*0.5){
+      const d=Math.abs(my-nd.y); if(d<bd){bd=d;best=nd;} } });
+  } else {
+    HIT.forEach(nd=>{ const d=Math.hypot(mx-nd.sx,my-nd.sy);
+      const rr=Math.max(10,(nd.depth===0?22:nd.depth===1?16:10)*nd.ss);
+      const score=d-(3-nd.depth)*7;          /* a part wins over a factor beside it */
+      if(d<rr && score<bd){bd=score;best=nd;} });
+  }
+  return best;
+}
+function openNode(nd){
+  sel=nd; readout(nd);
+  if(nd.depth===0){ if(cur.part!==nd){ cur={part:nd,step:null,fig:null,sub:null}; } }
+  else if(nd.depth===1){ cur.part=nd.parent; cur.step=nd; cur.fig=null; cur.sub=null; }
+  else if(nd.depth===2){ cur.part=nd.parent.parent; cur.step=nd.parent; cur.fig=nd; cur.sub=null; }
+  else { cur.part=nd.parent.parent.parent; cur.step=nd.parent.parent; cur.fig=nd.parent; cur.sub=nd; }
+}
+function back(){
+  if(cur.sub) cur.sub=null;
+  else if(cur.fig) cur.fig=null;
+  else if(cur.step) cur.step=null;
+  else if(cur.part) cur.part=null;
+  sel=cur.sub||cur.fig||cur.step||cur.part||null;
+  readout(sel);
+}
+cv.addEventListener("pointermove",e=>{
+  const r=cv.getBoundingClientRect(), mx=e.clientX-r.left, my=e.clientY-r.top;
+  if(drag){ yaw+=(mx-drag.x)*0.0075; pitch+=(my-drag.y)*0.0060;
+    pitch=Math.max(-1.25,Math.min(1.25,pitch)); drag={x:mx,y:my}; return; }
+  const nd=pick(mx,my);
+  if(nd!==hov){ hov=nd; readout(nd||sel); cv.style.cursor = nd ? "pointer" : (view==="3d"?"grab":"default"); }
+});
+cv.addEventListener("pointerdown",e=>{
+  if(view!=="3d") return;
+  const r=cv.getBoundingClientRect();
+  if(!pick(e.clientX-r.left,e.clientY-r.top)){ drag={x:e.clientX-r.left,y:e.clientY-r.top}; manual=true; }
+});
+addEventListener("pointerup",()=>{ drag=null; });
+cv.addEventListener("click",e=>{
+  const r=cv.getBoundingClientRect();
+  const nd=pick(e.clientX-r.left,e.clientY-r.top);
+  if(nd) openNode(nd);
+});
+
+if($("o-b")) $("o-b").onclick=back;
+if($("o-0")) $("o-0").onclick=()=>{ cur={part:null,step:null,fig:null,sub:null}; sel=null; hov=null; readout(null); };
+function press(ids,on){ ids.forEach(i=>{const e=$(i); if(e) e.setAttribute("aria-pressed", i===on?"true":"false");}); }
+if($("h-m")) $("h-m").onclick=()=>{ mode="money"; press(["h-m","h-n"],"h-m"); if(sel)readout(sel); };
+if($("h-n")) $("h-n").onclick=()=>{ mode="count"; press(["h-m","h-n"],"h-n"); if(sel)readout(sel); };
+if($("v-c")) $("v-c").onclick=()=>{ view="chain"; press(["v-c","v-3"],"v-c"); cv.style.cursor="default"; };
+if($("v-3")) $("v-3").onclick=()=>{ view="3d";    press(["v-c","v-3"],"v-3"); cv.style.cursor="grab"; };
+
+/* READ — the main line only: the four parts and their steps, start to finish */
+let ri=-1, rtimer=null, SEQ=[];
+const D_HOME=2000, D_PART=4000, D_BASE=1200, D_EACH=2700, D_CAP=30000;
+const PACE={brisk:0.758, even:0.909, slow:1.010};   /* 3:45 · 4:30 · 5:00 */
+let pace=PACE.even;
+function dwell(e){
+  const ms = e.home ? D_HOME
+           : e.n.depth===0 ? D_PART
+           : Math.min(D_CAP, D_BASE + D_EACH*e.n.children.length);
+  return ms*pace/window.SPEED; }
+function seq(){ SEQ=[];
+  ROOT.forEach(p=>{ SEQ.push({home:true}); SEQ.push({n:p});
+                    p.children.forEach(st=>SEQ.push({n:st})); }); }
+function mmss(ms){ const t=Math.round(ms/1000);
+  return Math.floor(t/60)+":"+String(t%60).padStart(2,"0"); }
+function clockLeft(){ let ms=0; for(let i=Math.max(0,ri);i<SEQ.length;i++) ms+=dwell(SEQ[i]); return mmss(ms); }
+function clockAll(){ let ms=0; SEQ.forEach(e=>ms+=dwell(e)); return mmss(ms); }
+function finishRead(){
+  reading=false; clearTimeout(rtimer); rtimer=null; hov=null; sel=null; ri=-1;
+  view="3d"; press(["v-c","v-3"],"v-3"); cv.style.cursor="grab";
+  $("cap").style.opacity=0;
+  amb=null; ambAt=performance.now()+7000; t0=0; kf=-1; camF.x=0; camF.y=0; camF.z=0; zoom=0.92; sep=0.45;
+  const el=$("read");
+  el.querySelector(".w").textContent="$"+TOT.toFixed(1)+"M";
+  el.querySelector(".pct").textContent="the base cost, entire";
+  el.querySelector(".t").textContent="THE CAPITAL CHAIN";
+  el.querySelector(".s").textContent="Four parts, eighteen steps, "+ALL.length
+    +" things. $200.3M of it has no exit in this building: about half comes back over a decade, and the rest depends on the buildings that follow.";
+  el.querySelector(".k").textContent="";
+  el.querySelector(".r").textContent="end of the read";
+  el.classList.add("on");
+}
+function step(i){ if(!SEQ.length) seq();
+  if(i>=SEQ.length){ finishRead(); return; }
+  ri=Math.max(0,i);
+  const e=SEQ[ri];
+  if(e.home){
+    cur={part:null,step:null,fig:null,sub:null}; sel=null; hov=null; readout(null);
+    $("cap").textContent=""; $("cap").style.opacity=0;
+  } else {
+    const nd=e.n; openNode(nd); hov=null; readout(nd);
+    $("cap").textContent = nd.label + (nd.money? "  ·  $"+nd.money.toFixed(1)+"M":"");
+    $("cap").style.opacity=1;
+  }
+  beatT0=performance.now(); beatMs=dwell(e);
+  if(reading){ clearTimeout(rtimer); rtimer=setTimeout(()=>step(ri+1), beatMs); } }
+function startRead(){ reading=true; clearTimeout(rtimer); ri=-1;
+  view="chain"; press(["v-c","v-3"],"v-c"); cv.style.cursor="default";
+  step(0); }
+function stopRead(){ reading=false; clearTimeout(rtimer); rtimer=null; hov=null;
+  $("cap").style.opacity=0; if(sel) readout(sel); }
+function setPace(v,id){ pace=v; press(["p-1","p-2","p-3"],id); if(reading) startRead(); }
+if($("p-1")) $("p-1").onclick=()=>setPace(PACE.brisk,"p-1");
+if($("p-2")) $("p-2").onclick=()=>setPace(PACE.even,"p-2");
+if($("p-3")) $("p-3").onclick=()=>setPace(PACE.slow,"p-3");
+if($("r-step")) $("r-step").onclick=()=>startRead();     /* always from the beginning */
+if($("r-stop")) $("r-stop").onclick=()=>stopRead();
+addEventListener("keydown",e=>{
+  if(e.key===" "&&!e.shiftKey){ e.preventDefault(); reading?stopRead():startRead(); }
+  else if(e.key==="ArrowDown"||e.key==="ArrowRight"){ e.preventDefault(); step(ri+1); }
+  else if(e.key==="ArrowUp"||e.key==="ArrowLeft"){ e.preventDefault(); step(ri-1); }
+  else if(e.key==="Escape"||e.key==="Backspace"){ e.preventDefault(); back(); }
+  else if(e.key==="3"){ $("v-3").click(); }
+  else if(e.key==="f"||e.key==="F"){ document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen(); }
+});
+
+function tick(){ requestAnimationFrame(tick);
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.fillStyle="#000"; ctx.fillRect(0,0,W,H);
+  if(view==="chain"){
+    HIT=[]; layoutChain();
+    ALL.forEach(n=>{ n.x+=(n.tx-n.x)*0.24; n.y+=(n.ty-n.y)*0.24;
+                     n.h+=((n.hT||n.h)-n.h)*0.24;
+                     n.a+=(n.ta-n.a)*0.22; n.bl+=(n.tbl-n.bl)*0.22; });
+    drawChain();
+  } else {
+    const now=performance.now();
+    programme(now);
+    ambient(now);
+    draw3d();
+  }
+}
+function size(){ DPR=Math.min(2,devicePixelRatio||1); W=innerWidth; H=innerHeight;
+  cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR); }
+addEventListener("resize",size);
+build(); layout3d(); seq(); size(); layoutChain();
+ALL.forEach(n=>{ n.x=n.tx; n.y=n.ty; n.a=n.ta; n.bl=n.tbl; });
+tick();
+view="3d"; cv.style.cursor="grab";
+if(PRESENT) document.body.style.cursor="none";
+</script>
+</body>
+</html>

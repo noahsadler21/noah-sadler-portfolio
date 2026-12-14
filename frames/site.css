@@ -222,6 +222,12 @@ html.piled #srcs{display:none}
   html.scattered #index .acts{display:inline!important}
   html.scattered #index .reset{display:none}
 }
+/* live pages in their frames (Angels Knoll) */
+figure .live{position:absolute;left:0;top:0;overflow:hidden;pointer-events:none;opacity:0;transition:opacity .6s}
+figure.playing .live{opacity:1}
+figure .live iframe{border:0;display:block;transform-origin:0 0;background:#000}
+figure.sel.playing .live{pointer-events:auto}
+html.piled figure .live,html.scattered figure .live{display:none}
 
 /* Frames: every image is an empty frame at low opacity, so it reads as a shape and the page shows through it
    (a neutral gray, so it reads on the gray page and inside the white box alike; overlapping frames build up) */

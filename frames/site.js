@@ -467,3 +467,44 @@
   narrow.addEventListener("change", layout);
   layout();
 })();
+
+// --- Live pages (Angels Knoll): a figure with data-live plays that page in its frame, drawn at the slide's own size
+// (1920 wide) and scaled to fit. The still stays underneath, so piling, moving and scaling work as for any image.
+// A page loads only while its frame is on screen and the page isn't piled, and unloads when it is far away.
+// Click a frame once to select it: then the page takes the mouse (orbit, tap through). Click outside or Escape to let go.
+(function () {
+  const figs = [...document.querySelectorAll("figure[data-live]")];
+  if (!figs.length) return;
+  const root = document.documentElement;
+  for (const f of figs) {
+    const box = document.createElement("div"); box.className = "live";
+    const fr = document.createElement("iframe");
+    fr.title = f.querySelector("img").alt; fr.setAttribute("allow", "fullscreen"); fr.setAttribute("tabindex", "-1");
+    box.appendChild(fr); f.insertBefore(box, f.querySelector("figcaption"));
+    // show the page over the still only once it has loaded and had a moment to draw its first frames
+    fr.addEventListener("load", () => { if (fr.getAttribute("src")) setTimeout(() => fr.getAttribute("src") && f.classList.add("playing"), 1200); });
+    const img = f.querySelector("img");
+    new ResizeObserver(() => {
+      const w = img.clientWidth, h = img.clientHeight;
+      box.style.width = w + "px"; box.style.height = h + "px";
+      fr.style.width = "1920px"; fr.style.height = Math.round(1920 * h / Math.max(w, 1)) + "px";
+      fr.style.transform = `scale(${w / 1920})`;
+    }).observe(img);
+  }
+  function check() {
+    const still = root.classList.contains("piled") || root.classList.contains("scattered");
+    for (const f of figs) {
+      const fr = f.querySelector(".live iframe"), r = f.getBoundingClientRect();
+      const near = r.bottom > -innerHeight * 0.5 && r.top < innerHeight * 1.5;
+      const far = r.bottom < -innerHeight * 2 || r.top > innerHeight * 3;
+      if (!still && near && !fr.getAttribute("src")) { fr.src = f.dataset.live; }
+      else if ((still || far) && fr.getAttribute("src")) { fr.removeAttribute("src"); f.classList.remove("playing"); }
+    }
+  }
+  let q = false;
+  const queue = () => { if (!q) { q = true; requestAnimationFrame(() => { q = false; check(); }); } };
+  addEventListener("scroll", queue, { passive: true });
+  addEventListener("resize", queue);
+  new MutationObserver(queue).observe(root, { attributes: true, attributeFilter: ["class"] });
+  setTimeout(check, 500);
+})();
