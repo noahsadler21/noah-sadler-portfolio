@@ -107,16 +107,30 @@ const io = new IntersectionObserver(es => es.forEach(e => {
 
 function render(){
   drop();
-  shown = only ? ITEMS.filter(it => it.p === only) : order;
+  shown = [];
   grid.innerHTML = '';
-  shown.forEach((it, i) => {
-    const f = document.createElement('figure'); f.className = 'tile'; f.dataset.i = i;
-    f.appendChild(media(it, f)); grid.appendChild(f); io.observe(f);
-  });
+  add(only ? ITEMS.filter(it => it.p === only) : order);
   document.getElementById('mode').innerHTML = only ? '<button type="button" id="all">All work</button>' : '';
   if (only){ document.getElementById('all').onclick = () => { only = null; render(); show(null); window.scrollTo(0, 0); }; }
   show(only ? {p: only} : null);
 }
+
+function add(list){
+  list.forEach(it => {
+    const f = document.createElement('figure'); f.className = 'tile'; f.dataset.i = shown.length; shown.push(it);
+    f.appendChild(media(it, f)); grid.appendChild(f); io.observe(f);
+  });
+}
+// Endless: in All work, nearing the bottom adds another round of everything in a new random order
+// (its first few pictures aren't any of the last few above, so nothing repeats side by side)
+function more(){
+  if (only) return;
+  const recent = new Set(shown.slice(-8)); let next = shuffle(ITEMS);
+  const head = next.filter(it => !recent.has(it)).slice(0, 8);
+  next = head.concat(next.filter(it => !head.includes(it)));
+  add(next);
+}
+addEventListener('scroll', () => { if (!only && innerHeight + scrollY > document.documentElement.scrollHeight - innerHeight * 1.5) more(); }, {passive: true});
 
 function show(it){
   current = it;
