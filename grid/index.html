@@ -16,7 +16,7 @@ a{color:inherit}
 #side .name{font-size:var(--t12)}
 #side .name a{text-decoration:none}
 #info{flex:1;cursor:default}
-#info.link{cursor:pointer}
+#info.link p{cursor:pointer}
 #info.link:hover .title{text-decoration:underline}
 #info .title{font-size:var(--t10);margin:0 0 .6em}
 #info .text{font-size:var(--t9);margin:0 0 .9em;max-width:34em}
@@ -137,7 +137,7 @@ function show(it){
 info.addEventListener('click', e => {
   const ix = e.target.closest('[data-p]');
   if (ix){ only = ix.dataset.p; render(); window.scrollTo(0, 0); return; }   // Index: that project only
-  if (e.target.closest('a') || !current || only) return;
+  if (e.target.closest('a') || !e.target.closest('p') || !current || only) return;   // only the project's text opens it, not the white space below
   only = current.p; render(); window.scrollTo(0, 0);
 });
 
@@ -223,6 +223,11 @@ function drop(){
 document.addEventListener('pointerdown', e => { if (lift && !lift.contains(e.target) && !e.target.closest('.tile') && !e.target.closest('#side')) drop(); });
 grid.addEventListener('pointerdown', e => { if (lift && !e.target.closest('.tile')) drop(); });
 // Double-click a picture (or the lifted one) to zoom in: the whole picture fills the space beside the left side
+// A click in white space (not a picture, the project's text, a link or a button) brings the header and Index back
+document.addEventListener('click', e => {
+  if (zoomed >= 0 || !e.target.isConnected || e.target.closest('.tile, #lift, #big, a, button, #info p, #info .idx')) return;   // (a clicked element that was just redrawn is gone from the page)
+  drop(); show(null);
+});
 document.addEventListener('dblclick', e => {
   const t = e.target.closest('.tile');
   if (lift && lift.contains(e.target)){ const i = opened; drop(); zoom(i); }
