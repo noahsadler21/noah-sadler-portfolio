@@ -3,25 +3,100 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Noah Sadler — CV</title>
-<meta name="description" content="Noah Sadler, architecture portfolio: The Heart, Reterritorialization, This is Not a House, The Curtain, Depth Stack, experiments and CV.">
-<link rel="stylesheet" href="site.css?v=b0237849">
-</head>
-<body class="cv" id="top">
-<div id="boxfill" aria-hidden="true"></div>
-<header id="brief" class="flip" aria-label="Noah Sadler, at a glance">
-<p><strong class="lead">Noah Sadler</strong> Architecture Portfolio</p>
-<p><strong class="lead">Education</strong> Bachelor of Architecture · Syracuse University School of Architecture · expected May 2027</p>
-<p><strong class="lead">Standing</strong> 5th year · GPA 3.55 · Dean’s List · Dean’s Scholar</p>
-<p><strong class="lead">Currently</strong> Social Studies Projects · Los Angeles, CA · Fall 2026</p>
-<p><strong class="lead">Contact</strong> <a href="mailto:nsadler@syr.edu">nsadler@syr.edu</a> · <a href="https://www.linkedin.com/in/noah-sadler" target="_blank" rel="noopener">LinkedIn</a></p>
-<p><strong class="lead">CV</strong> <a href="cv.html">online</a> · <a href="Noah_Sadler_CV.pdf?v=786b7263" target="_blank" rel="noopener">PDF</a></p>
-<p><strong class="lead">Digital</strong> Rhinoceros · AutoCAD · Revit · Photoshop · Illustrator · Vray · InDesign · Grasshopper · TouchDesigner · AI Workflows</p>
-<p><strong class="lead">Fabrication</strong> laser cutting · CNC · 3D printing · wood · acrylic · paper · clay · hand sketching · manual drafting</p>
+<title>Noah Sadler – CV</title>
+<meta name="description" content="Noah Sadler, CV.">
+<style>
+:root{--ink:#4b4b4d;--font:Arial,"Helvetica Neue",Helvetica,sans-serif;--t12:12pt;--t10:10pt;--t9:9pt;--t8:8pt;
+  --side:30vw;--gap:8px;--cols:4}
+*{box-sizing:border-box}
+html,body{margin:0;background:#fff;color:var(--ink);font-family:var(--font);font-size:var(--t9);line-height:1.3}
+a{color:inherit}
+#side{position:fixed;top:0;left:0;bottom:0;width:var(--side);padding:28px 28px 24px 24px;display:flex;flex-direction:column;
+  gap:1.2em;overflow-y:auto}
+#side .name{font-size:var(--t12)}
+#side .name a{text-decoration:none}
+#info{flex:1;cursor:default}
+#info.link p{cursor:pointer}
+#info.link:hover .title{text-decoration:underline}
+#info .title{font-size:var(--t10);margin:0 0 .6em}
+#info .text{font-size:var(--t9);margin:0 0 .9em;max-width:34em}
+#info .text .lead{font-size:var(--t10)}
+#info .title{display:none}
+#info:not(:has(.text)) .title{display:block}
+#info .facts{font-size:var(--t8);margin:0 0 .9em;max-width:34em}
+#info .cap{font-size:var(--t8);margin:0;opacity:.75}
+#info.brief p{font-size:var(--t8);line-height:1.35;margin:0 0 .45em;max-width:34em}
+#info.brief .lead{font-size:var(--t9);font-weight:normal;display:block}
+#info .idx{font-size:var(--t9);margin:1.2em 0 0;display:flex;flex-direction:column;gap:.15em}
+#info .idx .lead{font-size:var(--t10);margin-bottom:.2em}
+#info .idx a{text-decoration:none;cursor:pointer;width:max-content}
+#info .idx a:hover{text-decoration:underline}
+#info .hint{font-size:var(--t8);margin:.9em 0 0;opacity:.75}
+#foot{font-size:var(--t8);display:flex;flex-wrap:wrap;gap:.4em 1.2em;align-items:baseline}
+#foot button{font:inherit;color:inherit;background:none;border:0;padding:0 .25em;cursor:pointer;text-decoration:underline}
+#grid{margin-left:var(--side);padding:24px 24px 24px 0;display:grid;grid-template-columns:repeat(var(--cols),1fr);gap:var(--gap)}
+.tile{position:relative;aspect-ratio:3/4;overflow:hidden;background:#eee;cursor:pointer;margin:0}
+.tile img,.tile video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.tile.on{outline:1px solid var(--ink);outline-offset:3px}
+.tile.up{visibility:hidden}
+#big{position:fixed;top:0;right:0;bottom:0;left:var(--side);background:#fff;display:none;flex-direction:column;padding:24px 24px 16px 0;z-index:7}
+#big.open{display:flex}
+#big .stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;cursor:zoom-out}
+#big .stage img,#big .stage video{max-width:100%;max-height:100%;object-fit:contain;display:block}
+#big .stage .live{overflow:hidden;cursor:auto}#big .stage iframe{border:0;display:block;transform-origin:0 0;background:#000}
+#big .bar{display:flex;justify-content:space-between;font-size:var(--t8);padding-top:10px;gap:1em}
+#big .bar button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline}
+/* the lifted picture: whole, over the grid; corner tabs scale it from any corner, dragging moves it */
+#lift{position:absolute;z-index:5;box-shadow:0 0 0 1px var(--ink),0 0 0 2px #fff;background:#fff;touch-action:none;cursor:move}
+#lift img,#lift video{display:block;width:100%;height:100%;object-fit:contain;-webkit-user-drag:none;user-select:none;pointer-events:none}
+#lift .t{position:absolute;width:16px;height:16px;touch-action:none;z-index:1}
+#lift .t::after{content:"";position:absolute;inset:4px;background:#fff;border:1px solid var(--ink)}
+#lift .nw{left:-8px;top:-8px;cursor:nwse-resize}#lift .se{right:-8px;bottom:-8px;cursor:nwse-resize}
+#lift .ne{right:-8px;top:-8px;cursor:nesw-resize}#lift .sw{left:-8px;bottom:-8px;cursor:nesw-resize}
+#lift .bar{position:absolute;left:0;top:100%;padding-top:6px;font-size:var(--t8);white-space:nowrap;cursor:default}
+#lift .bar a{margin-left:1em}
+#lift .bar{cursor:move}
+/* a live page (Angels Knoll process pages) runs in the lifted frame and takes the mouse; drag the caption to move it */
+#lift .live{position:absolute;inset:0;overflow:hidden;opacity:0;transition:opacity .6s;cursor:auto}
+#lift .live.on{opacity:1}
+#lift .live iframe{border:0;display:block;transform-origin:0 0;background:#000}
+@media (pointer:coarse){
+  #lift .t{width:32px;height:32px}#lift .t::after{inset:10px}
+  #lift .nw{left:-16px;top:-16px}#lift .se{right:-16px;bottom:-16px}#lift .ne{right:-16px;top:-16px}#lift .sw{left:-16px;bottom:-16px}
+}
+@media (max-width:760px){
+  :root{--side:0px;--cols:2;--gap:4px}
+  #side{top:auto;right:0;width:auto;max-height:42vh;padding:12px 14px 14px;background:#fff;border-top:1px solid #ddd;z-index:6;gap:.7em}
+  #side .name{font-size:var(--t10)}
+  #info .text{display:none}
+  #info.full .text{display:block}
+  #grid{padding:8px 8px 45vh}
+  #big{left:0;bottom:auto;height:58vh;padding:8px}
+}
 
-</header>
-<nav id="index" aria-label="Index"><div class="inner"><div class="head"><a class="lead" href="index-version.html#top" title="Back to the top">Index</a><span class="view" role="group" aria-label="Version"><button type="button" data-view="phone">Phone</button><button type="button" data-view="web">Web</button></span></div><a href="index-version.html#angels-knoll">Angels Knoll</a><a href="index-version.html#the-heart">The Heart</a><a href="index-version.html#reterritorialization">Reterritorialization</a><a href="index-version.html#this-is-not-a-house">This is Not a House</a><a href="index-version.html#the-curtain">The Curtain</a><a href="index-version.html#depth-stack">Depth Stack</a><a href="index-version.html#experiments">Experiments</a><a href="index.html">Grid</a><a href="cv.html">CV</a><span class="acts"><button type="button" class="sort" title="Put every image back in order">Sort</button><button type="button" class="reset" title="Back to how the site opens">Reset</button></span><span class="scale" title="Scale the page down to see more of it at once (or Alt + scroll)"><button type="button" class="zo" aria-label="Scale down">−</button><span class="zv">100%</span><button type="button" class="zi" aria-label="Scale up">+</button></span></div></nav>
-<main>
+#cv{margin-left:var(--side);padding:28px 24px 60px 0;max-width:calc(var(--side) + 7.5in)}
+#cv h1{font-size:var(--t12);font-weight:normal;margin:0 0 .3em}
+#cv .contact{font-size:var(--t9);margin:0 0 2em}
+#cv h2{font-size:var(--t10);font-weight:normal;margin:2em 0 1em}
+#cv .row{display:grid;grid-template-columns:1.8in 1fr;gap:0 .2in;font-size:var(--t9);margin:0 0 1.2em}
+#cv .row .sub,#cv .row .desc{font-size:var(--t8)}
+#cv .row .desc{margin-top:.5em}
+#cv .pdf{font-size:var(--t8);margin-top:3em}
+#info .idx a.here{text-decoration:underline}
+@media (max-width:760px){
+  #cv{margin:0;padding:16px 14px 40vh;max-width:none}
+  #cv .row{grid-template-columns:1fr}
+  #info.brief p{display:none}
+}
+</style>
+</head>
+<body>
+<aside id="side">
+  <div class="name"><a href="index.html">Noah Sadler</a> <span style="font-size:var(--t9)">Architecture Portfolio</span></div>
+  <div id="info" class="brief"><p><strong class="lead">Education</strong> Bachelor of Architecture · Syracuse University School of Architecture · expected May 2027</p><p><strong class="lead">Standing</strong> 5th year · GPA 3.55 · Dean’s List · Dean’s Scholar</p><p><strong class="lead">Currently</strong> Social Studies Projects · Los Angeles, CA · Fall 2026</p><p><strong class="lead">Contact</strong> <a href="mailto:nsadler@syr.edu">nsadler@syr.edu</a> · <a href="https://www.linkedin.com/in/noah-sadler" target="_blank" rel="noopener">LinkedIn</a></p><p><strong class="lead">CV</strong> <a href="cv.html">online</a> · <a href="Noah_Sadler_CV.pdf?v=786b7263" target="_blank" rel="noopener">PDF</a></p><p><strong class="lead">Digital</strong> Rhinoceros · AutoCAD · Revit · Photoshop · Illustrator · Vray · InDesign · Grasshopper · TouchDesigner · AI Workflows</p><p><strong class="lead">Fabrication</strong> laser cutting · CNC · 3D printing · wood · acrylic · paper · clay · hand sketching · manual drafting</p><nav class="idx" aria-label="Index"><span class="lead">Index</span><a href="index.html?p=angels-knoll">Angels Knoll</a><a href="index.html?p=the-heart">The Heart</a><a href="index.html?p=reterritorialization">Reterritorialization</a><a href="index.html?p=this-is-not-a-house">This is Not a House</a><a href="index.html?p=the-curtain">The Curtain</a><a href="index.html?p=depth-stack">Depth Stack</a><a href="index.html?p=experiments">Experiments</a><a class="here" href="cv.html">CV</a></nav></div>
+  <div id="foot"><a href="index.html">Grid</a><a href="index-version.html">Index version</a></div>
+</aside>
+<main id="cv">
 <h1>Noah Sadler</h1>
 <p class="contact"><a href="mailto:nsadler@syr.edu">nsadler@syr.edu</a> | <a href="https://noahsadler.xyz">noahsadler.xyz</a> | <a href="https://www.linkedin.com/in/noah-sadler" target="_blank" rel="noopener">linkedin.com/in/noah-sadler</a></p>
 
@@ -47,12 +122,5 @@
 <p class="pdf"><a href="Noah_Sadler_CV.pdf?v=786b7263" target="_blank" rel="noopener">Download the CV as a PDF</a></p>
 
 </main>
-<aside id="srcs" aria-label="Full-size images"></aside>
-<div id="box" aria-label="White box: drag any edge or corner to scale it">
-<div class="h n" data-h="n" tabindex="0" role="separator" aria-label="Top edge"></div><div class="h s" data-h="s" tabindex="0" role="separator" aria-label="Bottom edge"></div>
-<div class="h e" data-h="e" tabindex="0" role="separator" aria-label="Right edge"></div><div class="h w" data-h="w" tabindex="0" role="separator" aria-label="Left edge"></div>
-<div class="h nw" data-h="nw"></div><div class="h ne" data-h="ne"></div><div class="h sw" data-h="sw"></div><div class="h se" data-h="se"></div>
-</div>
-<script src="site.js?v=2dbe01a8"></script>
 </body>
 </html>

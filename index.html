@@ -111,7 +111,7 @@ function render(){
   grid.innerHTML = '';
   add(only ? ITEMS.filter(it => it.p === only) : order);
   document.getElementById('mode').innerHTML = only ? '<button type="button" id="all">All work</button>' : '';
-  if (only){ document.getElementById('all').onclick = () => { only = null; render(); show(null); window.scrollTo(0, 0); }; }
+  if (only){ document.getElementById('all').onclick = () => { only = null; if (location.search) history.replaceState(null, '', location.pathname); render(); show(null); window.scrollTo(0, 0); }; }
   show(only ? {p: only} : null);
 }
 
@@ -288,7 +288,9 @@ document.getElementById('smaller').onclick = () => cols(1);
 document.getElementById('larger').onclick = () => cols(-1);
 document.getElementById('shuffle').onclick = () => { order = shuffle(ITEMS); only = null; render(); window.scrollTo(0, 0); };
 
-order = shuffle(ITEMS); render();
+order = shuffle(ITEMS);
+{ const q = new URLSearchParams(location.search).get('p'); if (q && P[q]) only = q; }   // from the CV page's Index
+render();
 </script>
 </body>
 </html>
